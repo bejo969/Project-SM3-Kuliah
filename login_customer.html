@@ -112,6 +112,7 @@ a.link{color:var(--blue);text-decoration:none;font-weight:700}
 @keyframes leftArmUp{0%,100%{rotate:18deg;}30%,70%{rotate:160deg;}}
 @keyframes rightArmUp{0%,100%{rotate:-137deg;}30%,70%{rotate:-160deg;}}
 </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <main class="shell">
@@ -341,27 +342,30 @@ document.querySelectorAll("[data-lang]").forEach(button => {
   });
 });
 
-// Arahkan sesuai permintaan login customer
-document.getElementById("loginForm").addEventListener("submit", event => {
+// Login customer via backend (tabel User, boleh email ATAU username)
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = document.getElementById("email").value.trim();
   const passwordValue = password.value;
-  
-  if ((email === "customer@serviqo.com" || email === "customerserviqo") && passwordValue === "customer123") {
-    // Login successful
-    setMessage("Login successful! Redirecting...", "#16835f");
+  try {
+    const res = await fetch("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ emailOrUsername: email, password: passwordValue, role: "customer" })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMessage(data.message || "Login gagal.");
+      incorrectPasswordReaction();
+      return;
+    }
+    localStorage.setItem("serviqo_token", data.token);
+    localStorage.setItem("serviqo_user", JSON.stringify(data.user));
+    setMessage("Login berhasil! Mengalihkan...", "#16835f");
     robot.classList.add("celebrate");
-    setTimeout(() => {
-    window.location.href = "dashboard_customer.html";
-  }, 1000);
-  } else {
-    // Login failed
-    setMessage(
-      currentLang === "id"
-        ? "Email/Username atau kata sandi salah."
-        : "Invalid email/username or password."
-    );
-    incorrectPasswordReaction();
+    setTimeout(() => { window.location.href = "dashboard_customer.html"; }, 1000);
+  } catch (err) {
+    setMessage("Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.");
   }
 });
 
@@ -371,9 +375,70 @@ document.getElementById("forgot").addEventListener("click", event => {
   window.location.href = "lupa_password.html";
 });
 
-// Arahkan tombol Google ke halaman otentikasi/login Google
+// ---------------------------------------------------------------------------
+// LOGIN / DAFTAR LEWAT GOOGLE (Google Identity Services)
+// ---------------------------------------------------------------------------
+// CARA MENDAPATKAN GOOGLE_CLIENT_ID (gratis, sekali saja):
+//   1. Buka https://console.cloud.google.com/ lalu buat/ pilih project.
+//   2. Menu "APIs & Services" -> "Credentials" -> "Create Credentials"
+//      -> "OAuth client ID" -> pilih Application type "Web application".
+//   3. Di "Authorized JavaScript origins" tambahkan alamat tempat halaman ini
+//      dibuka, mis. http://localhost:5500 (kalau pakai Live Server VS Code)
+//      atau http://localhost:3000.
+//   4. Salin "Client ID" yang muncul (bentuknya ....apps.googleusercontent.com)
+//      lalu ganti nilai GOOGLE_CLIENT_ID di bawah ini.
+// Sampai CLIENT_ID diisi, tombol Google akan menampilkan pesan ini.
+// ---------------------------------------------------------------------------
+const GOOGLE_CLIENT_ID = 'GANTI_DENGAN_CLIENT_ID_GOOGLE';
+
+// Decode payload JWT dari Google (tanpa verifikasi di sini; verifikasi
+// sesungguhnya dilakukan di backend dengan memeriksa token Google).
+function decodeGoogleCredential(credential) {
+  const payload = credential.split('.')[1];
+  const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+  const json = decodeURIComponent(atob(base64).split('').map(c =>
+    '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+  return JSON.parse(json);
+}
+
+async function handleGoogleCredential(response) {
+  try {
+    const profile = decodeGoogleCredential(response.credential);
+    const res = await fetch("http://localhost:3000/api/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ google_id: profile.sub, email: profile.email, nama: profile.name })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMessage(data.message || "Login Google gagal.");
+      incorrectPasswordReaction();
+      return;
+    }
+    localStorage.setItem("serviqo_token", data.token);
+    localStorage.setItem("serviqo_user", JSON.stringify(data.user));
+    setMessage("Login Google berhasil! Mengalihkan...", "#16835f");
+    robot.classList.add("celebrate");
+    setTimeout(() => { window.location.href = "dashboard_customer.html"; }, 1000);
+  } catch (err) {
+    setMessage("Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.");
+  }
+}
+
+// Tombol Google: buka popup akun Google. Akun Google yang belum terdaftar
+// otomatis dibuatkan akun ServiQo (find-or-create di backend), jadi tombol
+// ini sekaligus berfungsi sebagai pendaftaran.
 document.getElementById("googleLogin").addEventListener("click", () => {
-  window.location.href = "https://accounts.google.com/signin";
+  if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'GANTI_DENGAN_CLIENT_ID_GOOGLE') {
+    setMessage("Login Google belum diatur: isi GOOGLE_CLIENT_ID di login_customer.html (lihat komentar di file).");
+    return;
+  }
+  if (typeof google === 'undefined' || !google.accounts) {
+    setMessage("Script Google belum termuat. Periksa koneksi internet lalu coba lagi.");
+    return;
+  }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+  google.accounts.id.prompt();
 });
 
 // Arahkan tombol Buat Akun

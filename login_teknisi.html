@@ -166,23 +166,24 @@
             }
         }
 
-        // Fungsi untuk mengecek login teknisi
-        function handleLogin(event) {
-            event.preventDefault(); // Mencegah form langsung berpindah halaman
-
-            // Mengambil nilai dari input
-            const usernameInput = document.getElementById('login-username').value;
+        // Login teknisi via backend (tabel Teknisi, boleh email ATAU username)
+        async function handleLogin(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('login-username').value.trim();
             const passwordInput = document.getElementById('login-password').value;
-
-            // Validasi email/username dan password
-            const isUsernameValid = (usernameInput === 'teknisi@serviqo.com' || usernameInput === 'teknisiserviqo');
-            const isPasswordValid = (passwordInput === 'teknisi123');
-
-            // Jika benar, arahkan ke dashboard_teknisi.html. Jika salah, munculkan peringatan.
-            if (isUsernameValid && isPasswordValid) {
+            try {
+                const res = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ emailOrUsername: usernameInput, password: passwordInput, role: 'teknisi' })
+                });
+                const data = await res.json();
+                if (!res.ok) { alert(data.message || 'Login gagal.'); return; }
+                localStorage.setItem('serviqo_token', data.token);
+                localStorage.setItem('serviqo_user', JSON.stringify(data.user));
                 window.location.href = 'dashboard_teknisi.html';
-            } else {
-                alert('Email/Username atau Password salah!');
+            } catch (err) {
+                alert('Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.');
             }
         }
     </script>
