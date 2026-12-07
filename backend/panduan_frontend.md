@@ -44,7 +44,7 @@ async function handleLogin(event) {
 }
 ```
 
-Tidak ada field yang perlu ditambah di HTML-nya. Akun demo: `adminserviqo` / `admin123`.
+Tidak ada field yang perlu ditambah di HTML-nya. Akun demo: `adminserviqo` / `123`.
 
 ## 2. login_customer.html — ganti event submit
 
@@ -85,7 +85,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
 });
 ```
 
-Tidak ada field yang perlu ditambah. Akun demo: `customer@serviqo.com` / `customer123`.
+Tidak ada field yang perlu ditambah. Akun demo: `customer@serviqo.com` / `123`.
 
 ## 3. login_teknisi.html — ganti handleLogin()
 
@@ -122,7 +122,7 @@ async function handleLogin(event) {
 }
 ```
 
-Tidak ada field yang perlu ditambah. Akun demo: `teknisi@serviqo.com` / `teknisi123`.
+Tidak ada field yang perlu ditambah. Akun demo: `teknisi@serviqo.com` / `123`.
 
 ## 4. register.html — tambah id + ganti submit
 
