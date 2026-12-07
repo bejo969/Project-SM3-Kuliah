@@ -42,7 +42,51 @@
         <div class="card">
             <h2>Data Akun</h2>
             <div id="profilWrap"><p class="muted">Memuat profil...</p></div>
-            <p class="muted" style="margin-top:12px">Data di atas hanya bisa dilihat (read-only). Saat ini belum ada fitur ubah profil di backend.</p>
+        </div>
+
+        <div class="card">
+            <h2>Ubah Profil</h2>
+            <form id="profilForm">
+                <div class="field">
+                    <label for="fNama">Nama Lengkap</label>
+                    <input class="input" id="fNama" type="text" required>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fHp">No. HP</label>
+                        <input class="input" id="fHp" type="tel">
+                    </div>
+                    <div class="field">
+                        <label for="fAlamat">Alamat</label>
+                        <input class="input" id="fAlamat" type="text">
+                    </div>
+                </div>
+                <p class="muted" style="margin-bottom:12px">Email dan username tidak bisa diubah dari sini.</p>
+                <button class="btn btn-primary" type="submit">Simpan Profil</button>
+                <p class="msg" id="profilMsg"></p>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Ubah Password</h2>
+            <form id="passwordForm">
+                <div class="field">
+                    <label for="fPassLama">Password Lama</label>
+                    <input class="input" id="fPassLama" type="password" required>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fPassBaru">Password Baru (min. 6 karakter)</label>
+                        <input class="input" id="fPassBaru" type="password" required>
+                    </div>
+                    <div class="field">
+                        <label for="fPassKonfirmasi">Konfirmasi Password Baru</label>
+                        <input class="input" id="fPassKonfirmasi" type="password" required>
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit">Ubah Password</button>
+                <p class="msg" id="passwordMsg"></p>
+            </form>
         </div>
 
         <div class="card">
@@ -61,17 +105,67 @@
     document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
     fillTopbar('login_customer.html', 'Customer').catch(function () {});
 
+    function renderProfil(u) {
+        document.getElementById('profilWrap').innerHTML = '<dl class="kv">' +
+            '<dt>Nama</dt><dd>' + esc(u.nama || '-') + '</dd>' +
+            '<dt>Email</dt><dd>' + esc(u.email || '-') + '</dd>' +
+            '<dt>Username</dt><dd>' + esc(u.username || '-') + '</dd>' +
+            '<dt>No. HP</dt><dd>' + esc(u.no_hp || '-') + '</dd>' +
+            '<dt>Alamat</dt><dd>' + esc(u.alamat || '-') + '</dd>' +
+            '</dl>';
+        document.getElementById('fNama').value = u.nama || '';
+        document.getElementById('fHp').value = u.no_hp || '';
+        document.getElementById('fAlamat').value = u.alamat || '';
+    }
+
+    document.getElementById('profilForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const msg = document.getElementById('profilMsg');
+        msg.textContent = ''; msg.className = 'msg';
+        try {
+            const res = await api('/api/auth/me', { method: 'PUT', body: {
+                nama: document.getElementById('fNama').value.trim(),
+                no_hp: document.getElementById('fHp').value.trim(),
+                alamat: document.getElementById('fAlamat').value.trim()
+            }});
+            msg.textContent = res.message || 'Profil berhasil diperbarui.';
+            msg.classList.add('ok');
+            renderProfil(res.user);
+            fillTopbar('login_customer.html', 'Customer').catch(function () {});
+        } catch (err) {
+            msg.textContent = err.message || 'Gagal menyimpan profil.';
+            msg.classList.add('error');
+        }
+    });
+
+    document.getElementById('passwordForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const msg = document.getElementById('passwordMsg');
+        msg.textContent = ''; msg.className = 'msg';
+        const baru = document.getElementById('fPassBaru').value;
+        if (baru !== document.getElementById('fPassKonfirmasi').value) {
+            msg.textContent = 'Konfirmasi password baru tidak sama.';
+            msg.classList.add('error');
+            return;
+        }
+        try {
+            const res = await api('/api/auth/change-password', { method: 'POST', body: {
+                oldPassword: document.getElementById('fPassLama').value,
+                newPassword: baru
+            }});
+            msg.textContent = res.message || 'Password berhasil diubah.';
+            msg.classList.add('ok');
+            document.getElementById('passwordForm').reset();
+        } catch (err) {
+            msg.textContent = err.message || 'Gagal mengubah password.';
+            msg.classList.add('error');
+        }
+    });
+
     (async () => {
         try {
             const me = await api('/api/auth/me');
-            const u = me.user;
-            document.getElementById('profilWrap').innerHTML = '<dl class="kv">' +
-                '<dt>Nama</dt><dd>' + esc(u.nama || '-') + '</dd>' +
-                '<dt>Email</dt><dd>' + esc(u.email || '-') + '</dd>' +
-                '<dt>Username</dt><dd>' + esc(u.username || '-') + '</dd>' +
-                '<dt>No. HP</dt><dd>' + esc(u.no_hp || '-') + '</dd>' +
-                '<dt>Alamat</dt><dd>' + esc(u.alamat || '-') + '</dd>' +
-                '</dl>';
+            renderProfil(me.user);
         } catch (err) {
             if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
             document.getElementById('profilWrap').innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat profil.') + '</p>';
