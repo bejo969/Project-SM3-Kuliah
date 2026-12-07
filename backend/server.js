@@ -69,7 +69,7 @@ function addNotifikasi(id_tiket, pesan) {
     .run(id_tiket, pesan, now());
 }
 
-const TIKET_STATUS = ['Dibuat', 'Ditugaskan', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Dalam Perbaikan', 'Menunggu QC', 'Selesai', 'Dibatalkan'];
+const TIKET_STATUS = ['Dibuat', 'Ditugaskan', 'Diagnosis', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Dalam Perbaikan', 'Menunggu Suku Cadang', 'Menunggu QC', 'Selesai', 'Dibatalkan'];
 const KANAL = ['WhatsApp', 'Instagram', 'Messenger', 'Telepon'];
 
 // Siapa boleh melihat tiket ini? Admin semua, customer pemiliknya,
@@ -479,7 +479,6 @@ app.get('/api/perangkat/:id', authRequired, (req, res) => {
   if (req.user.role === 'customer' && row.id_user !== req.user.id) {
     return res.status(403).json({ message: 'Perangkat ini bukan milik Anda.' });
   }
-  if (req.user.role === 'teknisi') return res.status(403).json({ message: 'Teknisi tidak bisa melihat perangkat.' });
   res.json({ perangkat: row });
 });
 
@@ -733,20 +732,22 @@ app.post('/api/tiket/:id/detail-perbaikan', authRequired, requireRole('admin', '
 // ---------------------------------------------------------------------------
 // PENGADAAN
 // ---------------------------------------------------------------------------
-// POST /api/pengadaan — admin beli stok suku cadang, stok otomatis bertambah.
+// POST /api/pengadaan — admin beli stok suku cadang / teknisi mengajukan penambahan stok; stok otomatis bertambah.
+// Pengajuan teknisi dicatat dengan id_admin NULL (id teknisi bukan FK ke Admin, jadi tidak bisa diisi id teknisi).
 // Body: { id_suku_cadang, supplier, jumlah, tanggal? (default hari ini) }
-app.post('/api/pengadaan', authRequired, requireRole('admin'), (req, res) => {
+app.post('/api/pengadaan', authRequired, requireRole('admin', 'teknisi'), (req, res) => {
   const { id_suku_cadang, supplier, jumlah, tanggal } = req.body || {};
   if (!id_suku_cadang || !jumlah || isNaN(Number(jumlah)) || Number(jumlah) <= 0) {
     return res.status(400).json({ message: 'id_suku_cadang dan jumlah (> 0) wajib diisi.' });
   }
   const suku = db.prepare('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?').get(id_suku_cadang);
   if (!suku) return res.status(404).json({ message: 'Suku cadang tidak ditemukan.' });
+  const idAdmin = req.user.role === 'admin' ? req.user.id : null;
   try {
     db.exec('BEGIN IMMEDIATE');
     const result = db.prepare(
       'INSERT INTO Pengadaan (id_suku_cadang, id_admin, supplier, jumlah, tanggal) VALUES (?, ?, ?, ?, ?)'
-    ).run(id_suku_cadang, req.user.id, supplier || null, Number(jumlah), tanggal || today());
+    ).run(id_suku_cadang, idAdmin, supplier || null, Number(jumlah), tanggal || today());
     db.prepare('UPDATE Suku_Cadang SET stok = stok + ? WHERE id_suku_cadang = ?').run(Number(jumlah), id_suku_cadang);
     db.exec('COMMIT');
     const row = db.prepare('SELECT * FROM Pengadaan WHERE id_pengadaan = ?').get(result.lastInsertRowid);
@@ -757,7 +758,7 @@ app.post('/api/pengadaan', authRequired, requireRole('admin'), (req, res) => {
   }
 });
 
-app.get('/api/pengadaan', authRequired, requireRole('admin'), (req, res) => {
+app.get('/api/pengadaan', authRequired, requireRole('admin', 'teknisi'), (req, res) => {
   const rows = db.prepare('SELECT * FROM Pengadaan ORDER BY tanggal DESC, id_pengadaan DESC').all();
   res.json({ pengadaan: rows });
 });

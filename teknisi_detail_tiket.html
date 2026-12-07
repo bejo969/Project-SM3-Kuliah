@@ -60,10 +60,12 @@
                             <select id="statusBaru" class="input" required>
                                 <option>Dibuat</option>
                                 <option>Ditugaskan</option>
+                                <option>Diagnosis</option>
                                 <option>Menunggu Persetujuan</option>
                                 <option>Disetujui</option>
                                 <option>Ditolak</option>
                                 <option>Dalam Perbaikan</option>
+                                <option>Menunggu Suku Cadang</option>
                                 <option>Menunggu QC</option>
                                 <option>Selesai</option>
                                 <option>Dibatalkan</option>
@@ -108,11 +110,10 @@
             msg.className = 'msg';
             msg.textContent = 'Memulai diagnosis...';
             try {
-                // Tidak ada status "Diagnosis" di database; diagnosis dimulai
-                // dengan mengubah status tiket menjadi "Dalam Perbaikan".
+                // Diagnosis kini status resmi di backend (TIKET_STATUS).
                 const data = await api('/api/tiket/' + encodeURIComponent(idTiket) + '/status', {
                     method: 'PATCH',
-                    body: { status: 'Dalam Perbaikan', keterangan: 'Diagnosis dimulai oleh teknisi.' }
+                    body: { status: 'Diagnosis', keterangan: 'Diagnosis dimulai oleh teknisi.' }
                 });
                 msg.className = 'msg ok';
                 msg.textContent = data.message || 'Diagnosis dimulai.';
