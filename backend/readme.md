@@ -30,9 +30,9 @@ Butuh Node.js 22+ (untuk `node:sqlite`).
 
 | Role | Login | Password |
 |---|---|---|
-| Admin | `admin@serviqo.com` atau `adminserviqo` | `admin123` |
-| Customer | `customer@serviqo.com` atau `customerserviqo` | `customer123` |
-| Teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | `teknisi123` |
+| Admin | `admin@serviqo.com` atau `adminserviqo` | `123` |
+| Customer | `customer@serviqo.com` atau `customerserviqo` | `123` |
+| Teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | `123` |
 
 ## Login lewat Google
 
