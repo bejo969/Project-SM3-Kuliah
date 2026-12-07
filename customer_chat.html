@@ -45,14 +45,21 @@
 
         <div class="card">
             <h2>Chat dengan ServiQo</h2>
-            <p class="muted" style="margin-bottom:14px">Chat demo &mdash; belum tersambung ke backend. Balasan di bawah ini otomatis dari halaman ini saja.</p>
+            <p class="muted" style="margin-bottom:14px">Pesanmu tersimpan sebagai konsultasi di database dan dijawab admin lewat Omnichannel Inbox. Balasan admin belum bisa tampil langsung di sini karena konsultasi hanya menyimpan status (Baru / Dijawab / Selesai) — pantau statusnya di bawah setiap pesanmu.</p>
             <div class="chat-box" id="chatBox">
-                <div class="bubble them">Halo! Ada yang bisa kami bantu seputar servis perangkatmu?<span class="time">ServiQo</span></div>
+                <div class="bubble them">Memuat riwayat konsultasi...<span class="time">ServiQo</span></div>
             </div>
             <form id="chatForm" class="chat-input-row">
+                <select class="input" id="chatKanal" style="max-width: 150px;">
+                    <option value="WhatsApp">WhatsApp</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Messenger">Messenger</option>
+                    <option value="Telepon">Telepon</option>
+                </select>
                 <input class="input" id="chatInput" type="text" placeholder="Tulis pesanmu di sini..." autocomplete="off" required>
                 <button class="btn btn-primary" type="submit">Kirim</button>
             </form>
+            <p class="msg" id="chatMsg"></p>
         </div>
     </main>
 </div>
@@ -62,54 +69,76 @@
     document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
     fillTopbar('login_customer.html', 'Customer').catch(function () {});
 
-    // Balasan otomatis lokal (TANPA fetch ke backend — chat belum ada endpointnya).
-    function autoReply(text) {
-        const t = text.toLowerCase();
-        if (t.indexOf('harga') !== -1 || t.indexOf('biaya') !== -1 || t.indexOf('estimasi') !== -1) {
-            return 'Estimasi biaya dibuat oleh teknisi setelah perangkat diperiksa. Kamu bisa melihat dan menyetujui atau menolaknya di halaman Detail Tiket.';
-        }
-        if (t.indexOf('status') !== -1 || t.indexOf('progres') !== -1 || t.indexOf('kapan selesai') !== -1) {
-            return 'Kamu bisa memantau status tiketmu di halaman Tiket Saya. Setiap perubahan status juga muncul di halaman Notifikasi.';
-        }
-        if (t.indexOf('bayar') !== -1 || t.indexOf('pembayaran') !== -1) {
-            return 'Pembayaran servis bisa dilakukan dari halaman Detail Tiket, sedangkan rincian semua pembayaran ada di halaman Rincian Pembayaran.';
-        }
-        if (t.indexOf('jam') !== -1 || t.indexOf('buka') !== -1 || t.indexOf('lokasi') !== -1 || t.indexOf('alamat') !== -1) {
-            return 'Untuk jam operasional dan lokasi service center, silakan hubungi kami di support@serviqo.com.';
-        }
-        if (t.indexOf('terima kasih') !== -1 || t.indexOf('makasih') !== -1) {
-            return 'Sama-sama! Senang bisa membantu.';
-        }
-        if (t.indexOf('halo') !== -1 || t.indexOf('hai') !== -1 || t.indexOf('pagi') !== -1 || t.indexOf('siang') !== -1 || t.indexOf('sore') !== -1) {
-            return 'Halo! Silakan ceritakan kendala perangkatmu, atau tanyakan status tiket, estimasi biaya, dan pembayaran.';
-        }
-        return 'Baik, pesanmu sudah kami terima. Untuk pertanyaan seputar tiket, estimasi, atau pembayaran, kamu juga bisa melihatnya langsung di menu Tiket Saya dan Rincian Pembayaran. Ada lagi yang bisa dibantu?';
-    }
+    let myHp = '';
 
-    function addBubble(text, who) {
+    function addBubble(text, who, label) {
         const box = document.getElementById('chatBox');
         const div = document.createElement('div');
         div.className = 'bubble ' + who;
-        const now = new Date();
-        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
         div.textContent = text;
         const span = document.createElement('span');
         span.className = 'time';
-        span.textContent = who === 'me' ? ('Kamu · ' + time) : ('ServiQo · ' + time);
+        span.textContent = label || (who === 'me' ? 'Kamu' : 'ServiQo');
         div.appendChild(span);
         box.appendChild(div);
         box.scrollTop = box.scrollHeight;
     }
 
-    document.getElementById('chatForm').addEventListener('submit', function (event) {
+    // Muat riwayat konsultasi milik customer dari database.
+    async function loadChat() {
+        const box = document.getElementById('chatBox');
+        try {
+            const me = await api('/api/auth/me');
+            myHp = me.user.no_hp || '';
+            const data = await api('/api/konsultasi');
+            const list = (data.konsultasi || []).slice().sort(function (a, b) {
+                return String(a.tanggal || '').localeCompare(String(b.tanggal || ''));
+            });
+            box.innerHTML = '';
+            if (list.length === 0) {
+                addBubble('Halo! Ada yang bisa kami bantu seputar servis perangkatmu? Tulis pesanmu di bawah, nanti admin menjawab lewat Inbox.', 'them', 'ServiQo');
+                return;
+            }
+            list.forEach(function (k) {
+                addBubble(k.pesan || '-', 'me', 'Kamu · ' + (k.kanal || '') + ' · ' + fmtDate(k.tanggal));
+                const ket = k.status === 'Baru'
+                    ? 'Pesanmu sudah kami terima dan menunggu jawaban admin.'
+                    : k.status === 'Dijawab'
+                        ? 'Pesan ini sudah dijawab admin. Cek halaman Notifikasi untuk kabar terbaru.'
+                        : 'Konsultasi ini sudah selesai.';
+                addBubble(ket + ' (Status: ' + (k.status || '-') + ')', 'them', 'ServiQo');
+            });
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            box.innerHTML = '<p class="msg error">Tidak bisa memuat riwayat konsultasi. Pastikan server jalan di localhost:3000.</p>';
+        }
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', async function (event) {
         event.preventDefault();
         const input = document.getElementById('chatInput');
         const text = input.value.trim();
         if (!text) return;
-        addBubble(text, 'me');
+        const msg = document.getElementById('chatMsg');
+        msg.textContent = ''; msg.className = 'msg';
         input.value = '';
-        setTimeout(function () { addBubble(autoReply(text), 'them'); }, 700);
+        try {
+            await api('/api/konsultasi', { method: 'POST', body: {
+                kanal: document.getElementById('chatKanal').value,
+                kontak: myHp || null,
+                pesan: text
+            }});
+            msg.textContent = 'Pesan terkirim dan tersimpan sebagai konsultasi.';
+            msg.classList.add('ok');
+            await loadChat();
+        } catch (err) {
+            msg.textContent = err.message || 'Gagal mengirim pesan.';
+            msg.classList.add('error');
+            input.value = text;
+        }
     });
+
+    loadChat();
 </script>
 </body>
 </html>
