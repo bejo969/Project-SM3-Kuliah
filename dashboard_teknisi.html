@@ -15,9 +15,9 @@
                 <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
                 <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
                 <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
-                <a href="teknisi_qc.html"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
                 <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
-                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
                 <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
             </nav>
             <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
@@ -25,8 +25,8 @@
         <main class="main">
             <div class="topbar">
                 <div>
-                    <h1>Dashboard Teknisi</h1>
-                    <div class="sub">Ringkasan tugas servis yang ditugaskan kepada Anda.</div>
+                    <h1 id="greetTitle">Dashboard Teknisi</h1>
+                    <div class="sub">Berikut ringkasan tugas dan progress Anda hari ini.</div>
                 </div>
                 <div class="who">
                     <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
@@ -44,14 +44,16 @@
             </div>
 
             <div class="stat-grid" style="margin-bottom:20px;">
-                <div class="stat"><div class="num" id="statAktif">-</div><div class="lbl">Tugas Aktif</div></div>
+                <div class="stat"><div class="num" id="statBaru">-</div><div class="lbl">Tiket Baru</div></div>
+                <div class="stat"><div class="num" id="statDiagnosis">-</div><div class="lbl">Diagnosis</div></div>
                 <div class="stat white"><div class="num" id="statMenunggu">-</div><div class="lbl">Menunggu Persetujuan</div></div>
-                <div class="stat white"><div class="num" id="statSelesai">-</div><div class="lbl">Selesai</div></div>
+                <div class="stat white"><div class="num" id="statSukuCadang">-</div><div class="lbl">Menunggu Suku Cadang</div></div>
+                <div class="stat white"><div class="num" id="statPerbaikan">-</div><div class="lbl">Dalam Perbaikan</div></div>
             </div>
 
             <div class="card">
                 <div class="row-between">
-                    <h2 style="margin-bottom:0;">Tugas Servis Saya</h2>
+                    <h2 style="margin-bottom:0;">Tugas Terbaru (Aktif)</h2>
                     <a class="btn btn-primary btn-sm" href="teknisi_tugas.html">Lihat Semua Tugas</a>
                 </div>
                 <div id="tiketWrap" style="margin-top:14px;"><p class="muted">Memuat tiket...</p></div>
@@ -63,27 +65,51 @@
     <script>
         requireAuth('login_teknisi.html');
 
+        function firstName(nama) {
+            return String(nama || '').trim().split(/\s+/)[0] || '';
+        }
+        function perangkatLabel(p) {
+            if (!p) return '-';
+            return [p.jenis, p.merek, p.model].filter(function (x) { return x; }).join(' ') || ('Perangkat #' + p.id_perangkat);
+        }
+
         (async () => {
             try {
                 const me = await fillTopbar('login_teknisi.html', 'Teknisi');
                 const u = me;
+                document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(u.nama) || 'Teknisi') + '!';
                 document.getElementById('profile').textContent =
                     'Nama: ' + u.nama + ' | Email: ' + (u.email || '-') + ' | Username: ' + (u.username || '-') +
                     ' | No. HP: ' + (u.no_hp || '-') + ' | Keahlian: ' + (u.keahlian || '-');
 
                 const tiket = await api('/api/tiket');
                 const rows = tiket.tiket || [];
-                document.getElementById('statAktif').textContent = rows.filter(t => !['Selesai', 'Dibatalkan'].includes(t.status)).length;
-                document.getElementById('statMenunggu').textContent = rows.filter(t => t.status === 'Menunggu Persetujuan').length;
-                document.getElementById('statSelesai').textContent = rows.filter(t => t.status === 'Selesai').length;
+                const countStatus = s => rows.filter(t => t.status === s).length;
+                document.getElementById('statBaru').textContent = countStatus('Dibuat');
+                document.getElementById('statDiagnosis').textContent = countStatus('Diagnosis');
+                document.getElementById('statMenunggu').textContent = countStatus('Menunggu Persetujuan');
+                document.getElementById('statSukuCadang').textContent = countStatus('Menunggu Suku Cadang');
+                document.getElementById('statPerbaikan').textContent = countStatus('Dalam Perbaikan');
+
+                // Kolom Perangkat: teknisi tidak boleh memanggil /api/perangkat/:id
+                // (403), tapi GET /api/tiket/:id mengembalikan data perangkat tiket
+                // yang di-assign ke teknisi tersebut.
+                let pMap = {};
+                try {
+                    const details = await Promise.all(rows.map(t =>
+                        api('/api/tiket/' + t.id_tiket).catch(function () { return null; })));
+                    details.forEach(function (d) {
+                        if (d && d.tiket) pMap[d.tiket.id_tiket] = perangkatLabel(d.perangkat);
+                    });
+                } catch (e) { /* kolom Perangkat tampil sebagai ID kalau gagal dimuat */ }
 
                 const wrap = document.getElementById('tiketWrap');
                 if (rows.length === 0) {
                     wrap.innerHTML = emptyState('🔧', 'Belum ada tiket yang di-assign ke Anda.');
                 } else {
-                    wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
+                    wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
                         rows.map(t =>
-                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_tiket] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
                             '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
                         ).join('') + '</tbody></table>';
                 }
