@@ -76,9 +76,9 @@ Biarkan terminal backend tetap jalan selama testing frontend.
 
 | Role | Login | Password |
 |---|---|---|
-| admin | username `adminserviqo` | admin123 |
-| customer | `customer@serviqo.com` atau `customerserviqo` | customer123 |
-| teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | teknisi123 |
+| admin | username `adminserviqo` | 123 |
+| customer | `customer@serviqo.com` atau `customerserviqo` | 123 |
+| teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | 123 |
 
 Password disimpan sebagai hash bcrypt di database, bukan teks biasa.
 
@@ -91,10 +91,8 @@ Kalau dosen minta database MySQL (bukan SQLite), file `schema.sql` sudah lengkap
    Atau lewat terminal: `mysql -u root < schema.sql`
 3. Database `serviqo` + 19 tabel langsung terbentuk.
 
-**Perhatian:** password seed di `schema.sql` adalah placeholder bcrypt, bukan hash
-valid. Ganti dengan hash bcrypt asli (cara membuat: `node -e "console.log(require('bcryptjs').hashSync('admin123', 10))"`).
-Kalau memakai backend Node ini, tidak perlu import seed dari `schema.sql` — jalankan
-saja `npm run dev`, akun demo langsung bisa login karena `db.js` membuat hash asli.
+**Catatan:** password seed di `schema.sql` adalah hash bcrypt asli dari password demo `123`,
+jadi langsung bisa login setelah impor. `db.js` juga membuat hash yang sama secara otomatis.
 
 Untuk memakai MySQL beneran dari backend Node (bukan SQLite), perlu ganti `db.js`
 dengan driver `mysql2` dan ubah query — beri tahu saya kalau dosen mewajibkan itu.
@@ -155,7 +153,7 @@ berhak / bukan milik Anda), 404 (tidak ditemukan), 409 (duplikat / sudah ada).
 ## 6. Contoh alur utama (curl)
 
 Ganti `TOKEN_...` dengan token dari hasil login. Simpan token tiap login, misal:
-`TOKEN_CUST=$(curl -s -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{"emailOrUsername":"customer@serviqo.com","password":"customer123","role":"customer"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")`
+`TOKEN_CUST=$(curl -s -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{"emailOrUsername":"customer@serviqo.com","password":"123","role":"customer"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")`
 
 ### Alur servis: register -> login -> perangkat -> tiket -> assign -> estimasi -> setuju -> perbaikan -> QC -> bayar
 
@@ -168,9 +166,9 @@ curl -X POST localhost:3000/api/auth/register -H "Content-Type: application/json
 curl -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" \
   -d '{"emailOrUsername":"budi@mail.com","password":"rahasia123","role":"customer"}'
 curl -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" \
-  -d '{"emailOrUsername":"adminserviqo","password":"admin123","role":"admin"}'
+  -d '{"emailOrUsername":"adminserviqo","password":"123","role":"admin"}'
 curl -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" \
-  -d '{"emailOrUsername":"teknisi@serviqo.com","password":"teknisi123","role":"teknisi"}'
+  -d '{"emailOrUsername":"teknisi@serviqo.com","password":"123","role":"teknisi"}'
 
 # 3. Customer buat perangkat (id_perangkat = 1)
 curl -X POST localhost:3000/api/perangkat -H "Authorization: Bearer $TOKEN_CUST" -H "Content-Type: application/json" \
