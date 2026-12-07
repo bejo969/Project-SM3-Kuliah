@@ -53,6 +53,7 @@
                         <option value="Telepon">Telepon</option>
                     </select>
                 </div>
+                <p class="muted" id="kanalCounts" style="margin-top:10px"></p>
                 <div id="inboxWrap" style="margin-top: 14px;">
                     <p class="muted">Memuat konsultasi...</p>
                 </div>
@@ -83,18 +84,25 @@
 
         let allKonsultasi = [];
         let selectedId = null;
+        let userNames = {};
 
         function renderList() {
             const kanal = document.getElementById('filterKanal').value;
+            const counts = {};
+            allKonsultasi.forEach(function (k) { counts[k.kanal] = (counts[k.kanal] || 0) + 1; });
+            document.getElementById('kanalCounts').textContent =
+                ['WhatsApp', 'Instagram', 'Messenger', 'Telepon'].map(function (c) {
+                    return c + ': ' + (counts[c] || 0);
+                }).join('  ·  ') + '  ·  Total: ' + allKonsultasi.length;
             const rows = kanal ? allKonsultasi.filter(k => k.kanal === kanal) : allKonsultasi;
             const wrap = document.getElementById('inboxWrap');
             if (rows.length === 0) {
                 wrap.innerHTML = emptyState('💬', kanal ? 'Tidak ada konsultasi dari kanal ' + kanal + '.' : 'Belum ada konsultasi masuk.');
                 return;
             }
-            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Kanal</th><th>Kontak</th><th>Pesan</th><th>Tanggal</th><th>Status</th><th></th></tr></thead><tbody>' +
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Kanal</th><th>Pelanggan</th><th>Kontak</th><th>Pesan</th><th>Tanggal</th><th>Status</th><th></th></tr></thead><tbody>' +
                 rows.map(k =>
-                    '<tr><td>#' + k.id_konsultasi + '</td><td>' + esc(k.kanal || '-') + '</td><td>' + esc(k.kontak || '-') + '</td>' +
+                    '<tr><td>#' + k.id_konsultasi + '</td><td>' + esc(k.kanal || '-') + '</td><td>' + esc(userNames[k.id_user] || ('Pelanggan #' + k.id_user)) + '</td><td>' + esc(k.kontak || '-') + '</td>' +
                     '<td>' + esc((k.pesan || '-').length > 60 ? (k.pesan || '').slice(0, 60) + '…' : (k.pesan || '-')) + '</td>' +
                     '<td>' + fmtDate(k.tanggal) + '</td><td>' + statusPill(k.status) + '</td>' +
                     '<td><button class="btn btn-ghost btn-sm" onclick="showDetail(' + k.id_konsultasi + ')">Lihat</button></td></tr>'
@@ -109,7 +117,7 @@
                 '<dt>ID Konsultasi</dt><dd>#' + k.id_konsultasi + '</dd>' +
                 '<dt>Kanal</dt><dd>' + esc(k.kanal || '-') + '</dd>' +
                 '<dt>Kontak</dt><dd>' + esc(k.kontak || '-') + '</dd>' +
-                '<dt>ID Pelanggan</dt><dd>Pelanggan #' + k.id_user + '</dd>' +
+                '<dt>ID Pelanggan</dt><dd>#' + k.id_user + ' — ' + esc(userNames[k.id_user] || ('Pelanggan #' + k.id_user)) + '</dd>' +
                 '<dt>Tanggal</dt><dd>' + fmtDate(k.tanggal) + '</dd>' +
                 '<dt>Status</dt><dd>' + statusPill(k.status) + '</dd>' +
                 '<dt>Pesan</dt><dd>' + esc(k.pesan || '-') + '</dd>';
@@ -142,8 +150,12 @@
 
         async function loadInbox() {
             try {
-                const data = await api('/api/konsultasi');
+                const [data, usersRes] = await Promise.all([
+                    api('/api/konsultasi'),
+                    api('/api/users').catch(function () { return { users: [] }; })
+                ]);
                 allKonsultasi = data.konsultasi || [];
+                (usersRes.users || []).forEach(function (u) { userNames[u.id_user] = u.nama; });
                 renderList();
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
