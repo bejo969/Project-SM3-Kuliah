@@ -29,8 +29,8 @@
         <main class="main">
             <header class="topbar">
                 <div>
-                    <h1>Dashboard Admin</h1>
-                    <p class="sub">Ringkasan aktivitas servis ServiQo hari ini.</p>
+                    <h1 id="greetTitle">Dashboard Admin</h1>
+                    <p class="sub">Ringkasan aktivitas service center hari ini.</p>
                 </div>
                 <div class="who">
                     <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
@@ -51,6 +51,28 @@
                 </div>
             </div>
 
+            <div class="grid-2">
+                <div class="card">
+                    <h2>Status Tiket</h2>
+                    <div id="donutWrap"><p class="muted">Memuat data tiket...</p></div>
+                </div>
+                <div class="card">
+                    <h2>Ringkasan Keuangan (Hari Ini)</h2>
+                    <div class="finance-big" id="financeToday">Rp 0</div>
+                    <div class="finance-sub" id="financeTodaySub">Pemasukan hari ini</div>
+                    <div style="height:10px"></div>
+                    <div class="finance-sub">Total Pemasukan (terverifikasi): <strong id="financeTotal">Rp 0</strong></div>
+                    <div class="finance-sub" id="financeChange" style="display:none"></div>
+                    <p class="muted" style="margin-top:12px">Dihitung dari transaksi dengan status Terverifikasi.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Aktivitas Teknisi (Hari Ini)</h2>
+                <div id="techWrap"><p class="muted">Memuat aktivitas teknisi...</p></div>
+                <p class="muted" id="techNote" style="display:none;margin-top:10px">Nama teknisi tampil sebagai ID karena endpoint daftar teknisi belum tersedia di backend yang sedang jalan.</p>
+            </div>
+
             <div class="card">
                 <div class="row-between">
                     <h2 style="margin-bottom:0">Tiket Servis Terbaru</h2>
@@ -66,26 +88,131 @@
     <script src="assets/serviqo.js"></script>
     <script>
         requireAuth('login_admin.html');
-        fillTopbar('login_admin.html', 'Admin');
         document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        function firstName(nama) {
+            return String(nama || '').trim().split(/\s+/)[0] || '';
+        }
+        function localDay(offset) {
+            const d = new Date(Date.now() + (offset || 0) * 86400000);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        // Diagram Status Tiket (donat CSS conic-gradient, tanpa library).
+        function renderDonut(rows) {
+            const buckets = [
+                { label: 'Tiket Baru', color: '#1E4E8C', count: rows.filter(t => t.status === 'Dibuat').length },
+                { label: 'Diagnosis', color: '#89C4FF', count: rows.filter(t => t.status === 'Diagnosis').length },
+                { label: 'Menunggu Persetujuan', color: '#F2C94C', count: rows.filter(t => t.status === 'Menunggu Persetujuan').length },
+                { label: 'Dalam Perbaikan', color: '#2878C8', count: rows.filter(t => ['Dalam Perbaikan', 'Ditugaskan'].indexOf(t.status) !== -1).length },
+                { label: 'Menunggu Suku Cadang', color: '#F2994A', count: rows.filter(t => t.status === 'Menunggu Suku Cadang').length },
+                { label: 'QC', color: '#9B51E0', count: rows.filter(t => t.status === 'Menunggu QC').length },
+                { label: 'Selesai', color: '#1E9E6A', count: rows.filter(t => t.status === 'Selesai').length }
+            ];
+            const known = ['Dibuat', 'Diagnosis', 'Menunggu Persetujuan', 'Dalam Perbaikan', 'Ditugaskan', 'Menunggu Suku Cadang', 'Menunggu QC', 'Selesai'];
+            const other = rows.filter(t => known.indexOf(t.status) === -1).length;
+            if (other > 0) buckets.push({ label: 'Lainnya', color: '#95A5B8', count: other });
+            const shown = buckets.filter(b => b.count > 0);
+            const total = rows.length;
+            const wrap = document.getElementById('donutWrap');
+            if (total === 0) {
+                wrap.innerHTML = '<p class="muted">Belum ada tiket servis.</p>';
+                return;
+            }
+            let acc = 0;
+            const stops = shown.map(function (b) {
+                const from = acc / total * 100;
+                acc += b.count;
+                const to = acc / total * 100;
+                return b.color + ' ' + from.toFixed(1) + '% ' + to.toFixed(1) + '%';
+            }).join(', ');
+            wrap.innerHTML =
+                '<div class="donut-wrap">' +
+                '<div class="donut" style="background: conic-gradient(' + stops + ')">' +
+                '<div class="donut-center"><div><div class="n">' + total + '</div><div class="l">Tiket</div></div></div>' +
+                '</div>' +
+                '<ul class="legend">' +
+                shown.map(function (b) {
+                    return '<li><span class="dot" style="background:' + b.color + '"></span>' + esc(b.label) +
+                        '<span class="cnt">' + b.count + '</span></li>';
+                }).join('') +
+                '</ul></div>';
+        }
 
         (async () => {
             try {
+                const me = await fillTopbar('login_admin.html', 'Admin');
+                document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(me.nama) || 'Admin') + '!';
+
                 const tiket = await api('/api/tiket');
                 const transaksi = await api('/api/transaksi');
                 const konsultasi = await api('/api/konsultasi');
+                const rows = tiket.tiket || [];
+                const listTrx = transaksi.transaksi || [];
 
-                document.getElementById('countTiket').textContent = tiket.tiket.length;
-                document.getElementById('countTransaksi').textContent = transaksi.transaksi.length;
-                document.getElementById('countKonsultasi').textContent = konsultasi.konsultasi.length;
+                document.getElementById('countTiket').textContent = rows.length;
+                document.getElementById('countTransaksi').textContent = listTrx.length;
+                document.getElementById('countKonsultasi').textContent = (konsultasi.konsultasi || []).length;
+
+                renderDonut(rows);
+
+                // Ringkasan Keuangan: hanya transaksi berstatus Terverifikasi yang
+                // dihitung sebagai pemasukan. Persentase vs kemarin hanya tampil
+                // kalau total kemarin > 0 (tidak pernah menulis angka palsu).
+                const paid = listTrx.filter(t => t.status === 'Terverifikasi');
+                const sumOf = arr => arr.reduce((s, t) => s + Number(t.total || 0), 0);
+                const todayStr = localDay(0), ydayStr = localDay(-1);
+                const todayTotal = sumOf(paid.filter(t => String(t.tanggal || '').slice(0, 10) === todayStr));
+                const ydayTotal = sumOf(paid.filter(t => String(t.tanggal || '').slice(0, 10) === ydayStr));
+                document.getElementById('financeToday').textContent = fmtRp(todayTotal);
+                document.getElementById('financeTotal').textContent = fmtRp(sumOf(paid));
+                const chEl = document.getElementById('financeChange');
+                if (ydayTotal > 0) {
+                    const pct = Math.round((todayTotal - ydayTotal) / ydayTotal * 100);
+                    chEl.style.display = '';
+                    chEl.innerHTML = '<span class="' + (pct >= 0 ? 'finance-up' : 'finance-down') + '">' +
+                        (pct >= 0 ? '▲ +' : '▼ ') + pct + '%</span> dari kemarin';
+                }
+
+                // Aktivitas Teknisi: dikelompokkan dari tiket yang ditugaskan.
+                // Nama teknisi diambil dari GET /api/teknisi bila tersedia.
+                let techNames = {}, techFallback = false;
+                try {
+                    const td = await api('/api/teknisi');
+                    (td.teknisi || []).forEach(function (x) { techNames[x.id_teknisi] = x.nama; });
+                } catch (e) { techFallback = true; }
+                const byTech = {};
+                rows.forEach(function (t) {
+                    if (!t.id_teknisi) return;
+                    (byTech[t.id_teknisi] = byTech[t.id_teknisi] || []).push(t);
+                });
+                const techWrap = document.getElementById('techWrap');
+                const ids = Object.keys(byTech);
+                if (ids.length === 0) {
+                    techWrap.innerHTML = emptyState('🔧', 'Belum ada tiket yang ditugaskan ke teknisi.');
+                } else {
+                    const act = ids.map(function (id) {
+                        const list = byTech[id].slice().sort(function (a, b) {
+                            return String(b.tgl_masuk || '').localeCompare(String(a.tgl_masuk || ''));
+                        });
+                        return { id: id, name: techNames[id] || ('Teknisi #' + id), count: list.length, last: list[0] };
+                    }).sort(function (a, b) { return b.count - a.count; });
+                    if (act.some(function (a) { return a.name.indexOf('Teknisi #') === 0; })) {
+                        document.getElementById('techNote').style.display = '';
+                    }
+                    techWrap.innerHTML = '<table class="tbl"><thead><tr><th>Teknisi</th><th>Jumlah Tiket</th><th>Status Terakhir</th><th>Terakhir Aktif</th></tr></thead><tbody>' +
+                        act.map(function (a) {
+                            return '<tr><td>' + esc(a.name) + '</td><td>' + a.count + '</td><td>' + statusPill(a.last.status) + '</td><td>' + fmtDate(a.last.tgl_masuk) + '</td></tr>';
+                        }).join('') + '</tbody></table>';
+                }
 
                 const wrap = document.getElementById('tiketWrap');
-                const rows = tiket.tiket.slice(0, 10);
-                if (rows.length === 0) {
+                const recent = rows.slice(0, 10);
+                if (recent.length === 0) {
                     wrap.innerHTML = emptyState('🎫', 'Belum ada tiket servis.');
                 } else {
                     wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
-                        rows.map(t =>
+                        recent.map(t =>
                             '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
                             '<td><a href="admin_tiket_detail.html?id=' + t.id_tiket + '" class="btn btn-ghost btn-sm">Detail</a></td></tr>'
                         ).join('') + '</tbody></table>';
