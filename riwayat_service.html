@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Riwayat Service</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #EBF3FF;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background-color: #FFFFFF;
+            padding: 30px 20px;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .logo img {
+            width: 50px;
+            height: auto;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .menu-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .menu-item.active {
+            background-color: #60AFFF;
+            color: #000;
+        }
+
+        .menu-item.logout {
+            margin-top: auto;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            padding: 30px 50px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 300px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover {
+            background-color: #EBF3FF;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* HEADER */
+        .header {
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #000;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: #333;
+        }
+
+        /* TOOLBAR (Search & Filter) */
+        .toolbar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background-color: #89C4FF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            padding: 12px 20px;
+        }
+
+        .search-box input {
+            border: none;
+            background: none;
+            outline: none;
+            width: 100%;
+            font-size: 15px;
+            margin-left: 10px;
+            color: #000;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .search-box input::placeholder {
+            color: #333;
+        }
+
+        /* Filter Dropdown Custom */
+        .filter-wrapper {
+            position: relative;
+            min-width: 200px;
+        }
+
+        .filter-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #89C4FF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            height: 100%;
+        }
+
+        .filter-box-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-dropdown {
+            display: none;
+            position: absolute;
+            top: 110%;
+            right: 0;
+            width: 100%;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            z-index: 100;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .filter-dropdown.show {
+            display: block;
+        }
+
+        .filter-item {
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            cursor: pointer;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .filter-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .filter-item:last-child {
+            border-bottom: none;
+        }
+
+        /* TABLE */
+        .table-container {
+            background-color: #FFFFFF;
+            border-radius: 12px;
+            border: 1px solid #000;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background-color: #FFFFFF;
+            text-align: center;
+            padding: 18px 15px;
+            border-bottom: 1px solid #000;
+            border-right: 1px solid #ddd;
+            font-weight: 600;
+            font-size: 15px;
+            color: #000;
+        }
+
+        th:last-child {
+            border-right: none;
+        }
+
+        td {
+            padding: 18px 15px;
+            border-bottom: 1px solid #ddd;
+            border-right: 1px solid #ddd;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        td:last-child {
+            border-right: none;
+        }
+
+        /* BADGE STATUS */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 13px;
+            color: #000;
+            min-width: 150px;
+            justify-content: flex-start;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #000;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .badge-green { background-color: #5EBC8B; }
+        .badge-red { background-color: #FF8A8A; }
+
+        /* BUTTON DETAIL */
+        .btn-detail {
+            background-color: #E0E0E0;
+            color: #000;
+            border: 1px solid #000;
+            padding: 8px 25px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+            display: inline-block;
+            transition: 0.3s;
+        }
+
+        .btn-detail:hover {
+            background-color: #ccc;
+        }
+
+        /* PAGINATION */
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .page-item {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #000;
+            border-radius: 6px;
+            background-color: #FFFFFF;
+            font-weight: 600;
+            color: #000;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .page-item:hover, .page-item.active {
+            background-color: #D6E8FF;
+        }
+
+        /* Disabled state for arrows */
+        .page-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo">
+            <span>ServiQo</span>
+        </div>
+        
+        <a href="dashboard_customer.html" class="menu-item">Dashboard</a>
+        <a href="buat_permintaan.html" class="menu-item">Buat Permintaan Service</a>
+        <a href="tiket_saya.html" class="menu-item">Tiket Saya</a>
+        <a href="Produk&Layanan.html" class="menu-item">Produk & Layanan</a>
+        <a href="riwayat_service.html" class="menu-item active">Riwayat Service</a>
+        <a href="chat.html" class="menu-item">Chat</a>
+        <a href="profile.html" class="menu-item">Profile</a>
+
+        <a href="login_customer.html" class="menu-item logout">Keluar</a>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div class="notif-item"><strong>Tiket #1023:</strong> Perangkat sedang dalam perbaikan.</div>
+                        <div class="notif-item"><strong>Tiket #1025:</strong> Menunggu persetujuan biaya dari Anda.</div>
+                    </div>
+                </div>
+                
+                <div class="profile-info">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    Andi
+                </div>
+            </div>
+        </div>
+
+        <div class="header">
+            <h1>Riwayat Service</h1>
+            <p>Daftar seluruh servis perangkat Anda yang telah selesai dilakukan.</p>
+        </div>
+
+        <div class="toolbar">
+            <div class="search-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" placeholder="Cari tiket, perangkat, keluhan, atau tanggal...">
+            </div>
+            
+            <div class="filter-wrapper">
+                <div class="filter-box" id="filterBox">
+                    <div class="filter-box-content">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                        <span id="filterText">Semua Status</span>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <div class="filter-dropdown" id="filterDropdown">
+                    <div class="filter-item" data-value="all">Semua Status</div>
+                    <div class="filter-item" data-value="Selesai">Selesai</div>
+                    <div class="filter-item" data-value="Dibatalkan">Dibatalkan</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>No. Tiket</th>
+                        <th>Tanggal Selesai</th>
+                        <th>Perangkat</th>
+                        <th>Kerusakan</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="table-row">
+                        <td>#1001</td>
+                        <td>15 Jul 2026</td>
+                        <td>Laptop Thinkpad</td>
+                        <td>Ganti RAM 8</td>
+                        <td data-status="Selesai">
+                            <div class="status-badge badge-green">
+                                <div class="status-dot"></div> Selesai
+                            </div>
+                        </td>
+                        <td><a href="detail_riwayat.html" class="btn-detail">Detail</a></td>
+                    </tr>
+                    <tr class="table-row">
+                        <td>#0988</td>
+                        <td>22 Jun 2026</td>
+                        <td>MacBook Air M1</td>
+                        <td>Pembersihan Trackpad</td>
+                        <td data-status="Selesai">
+                            <div class="status-badge badge-green">
+                                <div class="status-dot"></div> Selesai
+                            </div>
+                        </td>
+                        <td><a href="detail_riwayat.html" class="btn-detail">Detail</a></td>
+                    </tr>
+                    <tr class="table-row">
+                        <td>#0950</td>
+                        <td>10 Mei 2026</td>
+                        <td>Laptop ACER 2021</td>
+                        <td>Mati Total (Batal Servis)</td>
+                        <td data-status="Dibatalkan">
+                            <div class="status-badge badge-red">
+                                <div class="status-dot"></div> Dibatalkan
+                            </div>
+                        </td>
+                        <td><a href="detail_riwayat.html" class="btn-detail">Detail</a></td>
+                    </tr>
+                    <tr class="table-row">
+                        <td>#0912</td>
+                        <td>02 Apr 2026</td>
+                        <td>Asus ROG Strix</td>
+                        <td>Ganti Keyboard</td>
+                        <td data-status="Selesai">
+                            <div class="status-badge badge-green">
+                                <div class="status-dot"></div> Selesai
+                            </div>
+                        </td>
+                        <td><a href="detail_riwayat.html" class="btn-detail">Detail</a></td>
+                    </tr>
+                    <tr class="table-row">
+                        <td>#0899</td>
+                        <td>15 Mar 2026</td>
+                        <td>Lenovo IdeaPad</td>
+                        <td>Install Ulang Windows</td>
+                        <td data-status="Selesai">
+                            <div class="status-badge badge-green">
+                                <div class="status-dot"></div> Selesai
+                            </div>
+                        </td>
+                        <td><a href="detail_riwayat.html" class="btn-detail">Detail</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Container Pagination Dinamis -->
+        <div class="pagination" id="paginationContainer"></div>
+
+    </div>
+
+    <script>
+        // --- SCRIPT PENCARIAN, FILTER & PAGINATION ---
+        const searchInput = document.getElementById('searchInput');
+        const filterBox = document.getElementById('filterBox');
+        const filterDropdown = document.getElementById('filterDropdown');
+        const filterText = document.getElementById('filterText');
+        const filterItems = document.querySelectorAll('.filter-item');
+        const tableRows = Array.from(document.querySelectorAll('#historyTable tbody tr'));
+        const paginationContainer = document.getElementById('paginationContainer');
+
+        let currentSearchQuery = "";
+        let currentFilterStatus = "all";
+        
+        // Konfigurasi Pagination
+        const rowsPerPage = 3; // Maksimal 3 baris yang tampil per halaman
+        let currentPage = 1;
+
+        function updateTable() {
+            // 1. Filter data berdasarkan input pencarian & status dropdown
+            const filteredRows = tableRows.filter(row => {
+                // Ambil seluruh teks di dalam baris (sehingga pencarian berlaku untuk semua kolom)
+                const rowText = row.textContent.toLowerCase();
+                const rowStatus = row.cells[4].getAttribute('data-status');
+                
+                const matchesSearch = rowText.includes(currentSearchQuery);
+                const matchesFilter = currentFilterStatus === "all" || rowStatus === currentFilterStatus;
+
+                return matchesSearch && matchesFilter;
+            });
+
+            // 2. Hitung total halaman berdasarkan data yang cocok
+            const totalPages = Math.ceil(filteredRows.length / rowsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            // 3. Sembunyikan semua baris terlebih dahulu
+            tableRows.forEach(row => row.style.display = "none");
+
+            // 4. Tampilkan HANYA baris yang sesuai dengan halaman saat ini
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = startIndex + rowsPerPage;
+            
+            filteredRows.slice(startIndex, endIndex).forEach(row => {
+                row.style.display = ""; // Munculkan baris
+            });
+
+            // 5. Render ulang tombol pagination
+            renderPaginationUI(totalPages);
+        }
+
+        function renderPaginationUI(totalPages) {
+            paginationContainer.innerHTML = '';
+
+            // Tombol Previous (Panah Kiri)
+            const prevBtn = document.createElement('a');
+            prevBtn.href = '#';
+            prevBtn.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+            prevBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+            prevBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentPage > 1) {
+                    currentPage--;
+                    updateTable();
+                }
+            });
+            paginationContainer.appendChild(prevBtn);
+
+            // Angka Halaman
+            for (let i = 1; i <= totalPages; i++) {
+                const pageBtn = document.createElement('a');
+                pageBtn.href = '#';
+                pageBtn.className = `page-item ${currentPage === i ? 'active' : ''}`;
+                pageBtn.innerText = i;
+                pageBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    currentPage = i;
+                    updateTable();
+                });
+                paginationContainer.appendChild(pageBtn);
+            }
+
+            // Tombol Next (Panah Kanan)
+            const nextBtn = document.createElement('a');
+            nextBtn.href = '#';
+            nextBtn.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+            nextBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+            nextBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    updateTable();
+                }
+            });
+            paginationContainer.appendChild(nextBtn);
+        }
+
+        // --- Event Listener Pencarian Cepat ---
+        if (searchInput) {
+            searchInput.addEventListener('input', function(e) {
+                currentSearchQuery = e.target.value.toLowerCase();
+                currentPage = 1; // Saat mencari, langsung reset ke halaman 1
+                updateTable();
+            });
+        }
+
+        // --- Event Listener Filter Dropdown ---
+        if (filterBox && filterDropdown) {
+            filterBox.addEventListener('click', function(e) {
+                filterDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            filterItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const selectedText = this.innerText;
+                    currentFilterStatus = this.getAttribute('data-value');
+                    
+                    filterText.innerText = selectedText;
+                    filterDropdown.classList.remove('show');
+                    
+                    currentPage = 1; // Saat memfilter, reset ke halaman 1
+                    updateTable();
+                });
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!filterBox.contains(e.target) && !filterDropdown.contains(e.target)) {
+                    filterDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // Panggil fungsi pertama kali saat halaman dimuat
+        updateTable();
+
+
+        // --- SCRIPT LONCENG NOTIFIKASI ---
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

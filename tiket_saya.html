@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Tiket Saya</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #EBF3FF;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background-color: #FFFFFF;
+            padding: 30px 20px;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .logo img {
+            width: 50px;
+            height: auto;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .menu-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .menu-item.active {
+            background-color: #60AFFF;
+            color: #000;
+        }
+
+        .menu-item.logout {
+            margin-top: auto;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            padding: 30px 50px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 300px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover {
+            background-color: #EBF3FF;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* HEADER */
+        .header {
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #000;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: #333;
+        }
+
+        /* TOOLBAR (Search & Filter) */
+        .toolbar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background-color: #89C4FF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            padding: 12px 20px;
+        }
+
+        .search-box input {
+            border: none;
+            background: none;
+            outline: none;
+            width: 100%;
+            font-size: 15px;
+            margin-left: 10px;
+            color: #000;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .search-box input::placeholder {
+            color: #333;
+        }
+
+        /* Filter Dropdown Custom */
+        .filter-wrapper {
+            position: relative;
+            min-width: 200px;
+        }
+
+        .filter-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #89C4FF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            height: 100%;
+        }
+
+        .filter-box-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-dropdown {
+            display: none;
+            position: absolute;
+            top: 110%;
+            right: 0;
+            width: 100%;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            z-index: 100;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .filter-dropdown.show {
+            display: block;
+        }
+
+        .filter-item {
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            cursor: pointer;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .filter-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .filter-item:last-child {
+            border-bottom: none;
+        }
+
+        /* TABLE */
+        .table-container {
+            background-color: #FFFFFF;
+            border-radius: 12px;
+            border: 1px solid #000;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background-color: #FFFFFF;
+            text-align: center;
+            padding: 18px 15px;
+            border-bottom: 1px solid #000;
+            border-right: 1px solid #ddd;
+            font-weight: 600;
+            font-size: 15px;
+            color: #000;
+        }
+
+        th:last-child {
+            border-right: none;
+        }
+
+        td {
+            padding: 18px 15px;
+            border-bottom: 1px solid #ddd;
+            border-right: 1px solid #ddd;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        td:last-child {
+            border-right: none;
+        }
+
+        /* BADGE STATUS */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 13px;
+            color: #000;
+            min-width: 170px;
+            justify-content: flex-start;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #000;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .badge-blue { background-color: #89C4FF; }
+        .badge-yellow { background-color: #FBD288; }
+        .badge-green { background-color: #5EBC8B; }
+
+        /* BUTTON DETAIL */
+        .btn-detail {
+            background-color: #E0E0E0;
+            color: #000;
+            border: 1px solid #000;
+            padding: 8px 25px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+            display: inline-block;
+            transition: 0.3s;
+        }
+
+        .btn-detail:hover {
+            background-color: #ccc;
+        }
+
+        /* PAGINATION */
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .page-item {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #000;
+            border-radius: 6px;
+            background-color: #FFFFFF;
+            font-weight: 600;
+            color: #000;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .page-item:hover, .page-item.active {
+            background-color: #D6E8FF;
+        }
+
+        /* --- TAMBAHAN MODAL PERSETUJUAN --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #FFFFFF;
+            width: 500px;
+            border-radius: 12px;
+            border: 2px solid #000;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            background: #89C4FF;
+            padding: 15px 20px;
+            border-bottom: 2px solid #000;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-close {
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 22px;
+            line-height: 1;
+        }
+
+        .modal-body {
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        .info-row {
+            display: flex;
+            margin-bottom: 12px;
+        }
+
+        .info-label {
+            width: 150px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .info-value {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            background: #F9F9F9;
+        }
+
+        .btn-modal {
+            padding: 10px 25px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            border: 1px solid #000;
+            transition: 0.2s;
+        }
+
+        .btn-tolak {
+            background-color: #FF6B6B;
+            color: #fff;
+        }
+        .btn-tolak:hover { background-color: #E55A5A; }
+
+        .btn-setuju {
+            background-color: #5EBC8B;
+            color: #fff;
+        }
+        .btn-setuju:hover { background-color: #4DAA7A; }
+
+        /* Style untuk dropdown alasan tolak */
+        #formTolak {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed #ccc;
+        }
+
+        #formTolak label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        #alasanTolak {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo">
+            <span>ServiQo</span>
+        </div>
+        
+        <a href="dashboard_customer.html" class="menu-item">Dashboard</a>
+        <a href="buat_permintaan.html" class="menu-item">Buat Permintaan Service</a>
+        <a href="tiket_saya.html" class="menu-item active">Tiket Saya</a>
+        <a href="Produk&Layanan.html" class="menu-item">Produk & Layanan</a>
+        <a href="riwayat_service.html" class="menu-item">Riwayat Service</a>
+        <a href="chat.html" class="menu-item">Chat</a>
+        <a href="profile.html" class="menu-item">Profile</a>
+
+        <a href="login_customer.html" class="menu-item logout">Keluar</a>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <!-- Notification Bell Ditambah Indikator Merah -->
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        <span style="position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; background: red; border-radius: 50%; border: 2px solid #fff;"></span>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div class="notif-item"><strong>Tiket #1023:</strong> Perangkat sedang dalam perbaikan.</div>
+                        <!-- Notifikasi persetujuan diubah agar bisa diklik membuka pop-up -->
+                        <div class="notif-item" onclick="bukaModalPersetujuan()" style="background-color: #FFF3CD;">
+                            <strong>Tiket #1025:</strong> Teknisi meminta persetujuan untuk biaya dan waktu perbaikan. <u>Klik untuk rincian.</u>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="profile-info">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    Andi
+                </div>
+            </div>
+        </div>
+
+        <div class="header">
+            <h1>Tiket Saya</h1>
+            <p>Berikut adalah daftar tiket servis kamu yang masih dalam proses.</p>
+        </div>
+
+        <div class="toolbar">
+            <div class="search-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" placeholder="Cari perangkat atau nomor tiket....">
+            </div>
+            
+            <div class="filter-wrapper">
+                <div class="filter-box" id="filterBox">
+                    <div class="filter-box-content">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                        <span id="filterText">Semua Status</span>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <div class="filter-dropdown" id="filterDropdown">
+                    <div class="filter-item" data-value="all">Semua Status</div>
+                    <div class="filter-item" data-value="Dalam perbaikan">Dalam perbaikan</div>
+                    <div class="filter-item" data-value="Menunggu persetujuan">Menunggu persetujuan</div>
+                    <div class="filter-item" data-value="Diagnosis">Diagnosis</div>
+                    <div class="filter-item" data-value="QC">QC</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table id="ticketTable">
+                <thead>
+                    <tr>
+                        <th>No. Tiket</th>
+                        <th>Tanggal</th>
+                        <th>Perangkat</th>
+                        <th>Keluhan</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="ticketTableBody">
+                    <!-- Data akan di-render menggunakan JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination">
+            <a href="#" class="page-item" id="prevPageBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </a>
+            <a href="#" class="page-item active" id="page1Btn">1</a>
+            <a href="#" class="page-item" id="page2Btn">2</a>
+            <a href="#" class="page-item" id="nextPageBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+        </div>
+
+    </div>
+
+    <!-- MODAL PERSETUJUAN CUSTOMER -->
+    <div class="modal-overlay" id="modalPersetujuan">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Persetujuan Servis - Tiket #1025</span>
+                <span class="modal-close" onclick="tutupModalPersetujuan()">×</span>
+            </div>
+            <div class="modal-body">
+                <div class="info-row">
+                    <div class="info-label">Hasil Diagnosis:</div>
+                    <div class="info-value">Kerusakan pada Layar LCD menyebabkan layar mati sesekali</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Tindakan:</div>
+                    <div class="info-value">Ganti Layar LCD</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Suku Cadang:</div>
+                    <div class="info-value">IC Display, Flex Kabel Display, LCD</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Estimasi Biaya:</div>
+                    <div class="info-value" style="font-size: 16px; font-weight: 700; color: #D9534F;">Rp 1.250.000</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Estimasi Waktu:</div>
+                    <div class="info-value">2 - 3 hari kerja</div>
+                </div>
+                
+                <p style="margin-top: 15px; font-size: 13px; color: #666; font-style: italic;">
+                    Apakah Anda menyetujui rincian diagnosis, penggantian suku cadang, serta estimasi biaya dan waktu di atas?
+                </p>
+
+                <!-- Form untuk alasan penolakan (disembunyikan secara default) -->
+                <div id="formTolak">
+                    <label for="alasanTolak">Pilih Alasan Penolakan:</label>
+                    <select id="alasanTolak">
+                        <option value="">-- Pilih Alasan --</option>
+                        <option value="Biaya terlalu mahal">Biaya terlalu mahal</option>
+                        <option value="Waktu pengerjaan terlalu lama">Waktu pengerjaan terlalu lama</option>
+                        <option value="Ingin ganti perangkat baru saja">Ingin ganti perangkat baru saja</option>
+                        <option value="Batal servis">Batal servis</option>
+                    </select>
+                </div>
+
+            </div>
+            <div class="modal-footer" id="modalFooterDefault">
+                <button class="btn-modal btn-tolak" onclick="tampilkanFormTolak()">Tolak</button>
+                <button class="btn-modal btn-setuju" onclick="setujuiPekerjaan()">Setujui</button>
+            </div>
+            <!-- Footer khusus saat mode tolak aktif -->
+            <div class="modal-footer" id="modalFooterTolak" style="display: none;">
+                <button class="btn-modal" onclick="batalTolak()" style="background: #ccc; border: none;">Batal</button>
+                <button class="btn-modal btn-tolak" onclick="kirimPenolakan()">Kirim Penolakan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SCRIPT PENCARIAN & FILTER ---
+        const searchInput = document.getElementById('searchInput');
+        const filterBox = document.getElementById('filterBox');
+        const filterDropdown = document.getElementById('filterDropdown');
+        const filterText = document.getElementById('filterText');
+        const filterItems = document.querySelectorAll('.filter-item');
+        
+        let currentSearchQuery = "";
+        let currentFilterStatus = "all";
+
+        function filterTable() {
+            // Kita ambil row terbaru setelah tabel dirender oleh paginasi
+            const tableRows = document.querySelectorAll('#ticketTableBody tr');
+            tableRows.forEach(row => {
+                const noTiket = row.cells[0].textContent.toLowerCase();
+                const perangkat = row.cells[2].textContent.toLowerCase();
+                const rowStatus = row.cells[4].getAttribute('data-status');
+                
+                const matchesSearch = noTiket.includes(currentSearchQuery) || perangkat.includes(currentSearchQuery);
+                const matchesFilter = currentFilterStatus === "all" || rowStatus === currentFilterStatus;
+
+                if (matchesSearch && matchesFilter) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function(e) {
+                currentSearchQuery = e.target.value.toLowerCase();
+                filterTable();
+            });
+        }
+
+        if (filterBox && filterDropdown) {
+            filterBox.addEventListener('click', function(e) {
+                filterDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            filterItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const selectedText = this.innerText;
+                    currentFilterStatus = this.getAttribute('data-value');
+                    
+                    filterText.innerText = selectedText;
+                    filterDropdown.classList.remove('show');
+                    filterTable();
+                });
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!filterBox.contains(e.target) && !filterDropdown.contains(e.target)) {
+                    filterDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // --- SCRIPT PAGINASI (DATA DUMMY HALAMAN 1 DAN 2) ---
+        const ticketTableBody = document.getElementById('ticketTableBody');
+        const page1Btn = document.getElementById('page1Btn');
+        const page2Btn = document.getElementById('page2Btn');
+        const prevPageBtn = document.getElementById('prevPageBtn');
+        const nextPageBtn = document.getElementById('nextPageBtn');
+        
+        let currentPage = 1;
+
+        // Data Dummy untuk Halaman 1
+        const dataPage1 = [
+            { id: '#1023', tgl: '1 Okt 2026', perangkat: 'MacBook', keluhan: 'Layar berkedip', status: 'Dalam perbaikan', badge: 'badge-blue', aksi: '<a href="detail_tiket.html" class="btn-detail">Detail</a>' },
+            { id: '#1025', tgl: '20 Sept 2026', perangkat: 'Laptop Asus', keluhan: 'Overheat', status: 'Menunggu persetujuan', badge: 'badge-yellow', aksi: '<button onclick="bukaModalPersetujuan()" class="btn-detail" style="cursor: pointer;">Tinjau</button>' },
+            { id: '#1028', tgl: '5 Sept 2026', perangkat: 'Laptop ACER', keluhan: 'Ganti RAM 8 GB', status: 'Diagnosis', badge: 'badge-blue', aksi: '<a href="detail_tiket.html" class="btn-detail">Detail</a>' },
+            { id: '#1030', tgl: '12 Agt 2026', perangkat: 'MacBook', keluhan: 'Tidak bisa booting', status: 'QC', badge: 'badge-green', aksi: '<a href="detail_tiket.html" class="btn-detail">Detail</a>' }
+        ];
+
+        // Data Dummy untuk Halaman 2
+        const dataPage2 = [
+            { id: '#1032', tgl: '10 Jul 2026', perangkat: 'Laptop Lenovo', keluhan: 'Keyboard mati sebagian', status: 'Dalam perbaikan', badge: 'badge-blue', aksi: '<a href="detail_tiket.html" class="btn-detail">Detail</a>' },
+            { id: '#1035', tgl: '15 Jun 2026', perangkat: 'Laptop HP', keluhan: 'Baterai bocor', status: 'Diagnosis', badge: 'badge-blue', aksi: '<a href="detail_tiket.html" class="btn-detail">Detail</a>' }
+        ];
+
+        function renderTable(page) {
+            ticketTableBody.innerHTML = '';
+            const dataToShow = page === 1 ? dataPage1 : dataPage2;
+            
+            dataToShow.forEach(data => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${data.id}</td>
+                    <td>${data.tgl}</td>
+                    <td>${data.perangkat}</td>
+                    <td>${data.keluhan}</td>
+                    <td data-status="${data.status}">
+                        <div class="status-badge ${data.badge}">
+                            <div class="status-dot"></div> ${data.status}
+                        </div>
+                    </td>
+                    <td>${data.aksi}</td>
+                `;
+                ticketTableBody.appendChild(tr);
+            });
+
+            // Update status tombol active
+            page1Btn.classList.toggle('active', page === 1);
+            page2Btn.classList.toggle('active', page === 2);
+
+            // Re-apply filter and search yang sedang berjalan untuk tabel yang baru di render
+            filterTable();
+        }
+
+        function changePage(page) {
+            if (page < 1 || page > 2) return;
+            currentPage = page;
+            renderTable(currentPage);
+        }
+
+        prevPageBtn.addEventListener('click', e => { e.preventDefault(); changePage(currentPage - 1); });
+        nextPageBtn.addEventListener('click', e => { e.preventDefault(); changePage(currentPage + 1); });
+        page1Btn.addEventListener('click', e => { e.preventDefault(); changePage(1); });
+        page2Btn.addEventListener('click', e => { e.preventDefault(); changePage(2); });
+        
+        // Render tabel pertama kali saat diload
+        renderTable(1);
+
+        // --- SCRIPT LONCENG NOTIFIKASI ---
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // --- SCRIPT MODAL PERSETUJUAN & PENOLAKAN ---
+        const modalPersetujuan = document.getElementById('modalPersetujuan');
+        const formTolak = document.getElementById('formTolak');
+        const alasanTolak = document.getElementById('alasanTolak');
+        const modalFooterDefault = document.getElementById('modalFooterDefault');
+        const modalFooterTolak = document.getElementById('modalFooterTolak');
+
+        function bukaModalPersetujuan() {
+            modalPersetujuan.classList.add('show');
+            batalTolak(); // reset state form
+            document.getElementById('notifDropdown').classList.remove('show');
+        }
+
+        function tutupModalPersetujuan() {
+            modalPersetujuan.classList.remove('show');
+            batalTolak(); // reset state form
+        }
+
+        function setujuiPekerjaan() {
+            alert('Persetujuan perbaikan dan biaya berhasil dikirim ke teknisi!');
+            tutupModalPersetujuan();
+        }
+
+        function tampilkanFormTolak() {
+            formTolak.style.display = "block";
+            modalFooterDefault.style.display = "none";
+            modalFooterTolak.style.display = "flex";
+        }
+
+        function batalTolak() {
+            formTolak.style.display = "none";
+            alasanTolak.value = "";
+            modalFooterDefault.style.display = "flex";
+            modalFooterTolak.style.display = "none";
+        }
+
+        function kirimPenolakan() {
+            if (alasanTolak.value === "") {
+                alert("Silakan pilih alasan penolakan terlebih dahulu.");
+                return;
+            }
+            alert(`Penolakan servis berhasil dikirim dengan alasan:\n"${alasanTolak.value}"`);
+            tutupModalPersetujuan();
+        }
+
+        // Menutup modal jika area gelap (overlay) diklik
+        window.addEventListener('click', function(e) {
+            if (e.target === modalPersetujuan) {
+                tutupModalPersetujuan();
+            }
+        });
+    </script>
+</body>
+</html>
