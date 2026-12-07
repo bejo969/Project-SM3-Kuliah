@@ -222,12 +222,14 @@ db.exec(`
 `);
 
 // ---- Migrasi ringan untuk database lama (sudah dibuat sebelum kolom email ada) ----
-// CREATE TABLE IF NOT EXISTS tidak menambah kolom ke tabel yang sudah ada,
-// jadi tambahkan kolom Admin.email kalau belum ada, lalu isi email admin demo.
+// CREATE TABLE IF NOT EXISTS tidak menambah kolom ke tabel yang sudah ada.
+// CATATAN SQLite: ALTER TABLE ADD COLUMN tidak boleh memakai UNIQUE, jadi
+// kolom ditambah tanpa UNIQUE lalu dibuatkan UNIQUE INDEX terpisah.
 try {
   const cols = db.prepare('PRAGMA table_info(Admin)').all().map((c) => c.name);
   if (!cols.includes('email')) {
-    db.exec('ALTER TABLE Admin ADD COLUMN email TEXT UNIQUE');
+    db.exec('ALTER TABLE Admin ADD COLUMN email TEXT');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_email ON Admin(email)');
   }
 } catch (e) {
   console.warn('Migrasi Admin.email dilewati:', e.message);
@@ -236,7 +238,8 @@ try {
 try {
   const cols = db.prepare('PRAGMA table_info(User)').all().map((c) => c.name);
   if (!cols.includes('google_id')) {
-    db.exec('ALTER TABLE User ADD COLUMN google_id TEXT UNIQUE');
+    db.exec('ALTER TABLE User ADD COLUMN google_id TEXT');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_user_google_id ON User(google_id)');
   }
 } catch (e) {
   console.warn('Migrasi User.google_id dilewati:', e.message);
