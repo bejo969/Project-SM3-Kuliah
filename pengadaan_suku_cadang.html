@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Pengadaan Suku Cadang</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #E2EFFC; 
+            min-height: 100vh;
+            color: #000;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background-color: #FFFFFF;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar::-webkit-scrollbar { display: none; }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 25px 20px;
+            font-size: 26px;
+            font-weight: 700;
+            color: #000;
+        }
+        
+        .logo img {
+            width: 45px;
+            height: auto;
+        }
+
+        .menu-section { padding: 10px 15px; flex: 1; }
+
+        .menu-item {
+            display: block;
+            padding: 12px 15px;
+            margin-bottom: 5px; 
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .menu-item:hover { background-color: #EBF3FF; }
+        
+        .menu-item.active {
+            background-color: #60AFFF; 
+            color: #000;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom { padding: 10px 15px; border-top: 1px solid #ddd; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 15px 40px;
+            background-color: #FFFFFF;
+            border-bottom: 2px solid #000;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 320px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show { display: block; }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover { background-color: #EBF3FF; }
+        .notif-item:last-child { border-bottom: none; }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* CONTENT PADDING */
+        .content-body { padding: 30px 40px; }
+
+        /* HEADER SECTION */
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .btn-add-request {
+            background-color: #4A89DE;
+            color: #FFF;
+            border: 1px solid #000;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-add-request:hover {
+            background-color: #376bb5;
+        }
+
+        /* TABLE STYLING DENGAN SCROLL */
+        .table-container {
+            background-color: #FFFFFF;
+            border: 2px solid #000;
+            border-radius: 8px;
+            overflow-y: auto; /* Mengaktifkan scroll vertikal */
+            max-height: 400px; /* Batas tinggi tabel */
+        }
+
+        /* Modifikasi Scrollbar pada Tabel */
+        .table-container::-webkit-scrollbar { width: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; }
+        .table-container::-webkit-scrollbar-thumb { background: #8BB9F9; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: #4A89DE; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #000;
+            padding: 18px 15px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        th {
+            background-color: #BCD9FB;
+            font-weight: 700;
+            position: sticky; /* Sticky header */
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 0 #000; /* Pertegas batas header saat scroll */
+        }
+
+        tr:nth-child(even) td { background-color: #EEEEEE; }
+
+        /* MODAL STYLING */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-card {
+            background-color: #FFFFFF;
+            border: 2px solid #000;
+            border-radius: 12px;
+            width: 450px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .btn-close-modal {
+            background: none;
+            border: none;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #000;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background-color: #E2E2E2;
+            border: 1px solid #000;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-save-request {
+            background-color: #1F5FA6;
+            color: #FFF;
+            border: 1px solid #000;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-save-request:hover {
+            background-color: #164882;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo ServiQ">
+            <span>ServiQo</span>
+        </div>
+        
+        <div class="menu-section">
+            <a href="dashboard_teknisi.html" class="menu-item">Dashboard</a>
+            <a href="tugas_servis.html" class="menu-item">Tugas Servis</a>
+            <a href="quality_control.html" class="menu-item">Quality Control</a>
+            <a href="riwayat_servis.html" class="menu-item">Riwayat Servis</a>
+            <a href="pengadaan_suku_cadang.html" class="menu-item active">Pengadaan Suku Cadang</a>
+            <a href="profile_teknisi.html" class="menu-item">Profile</a>
+        </div>
+
+        <div class="sidebar-bottom">
+            <a href="login_teknisi.html" class="menu-item">Keluar</a>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div class="notif-item"><strong>Admin:</strong> Permintaan pengadaan #1026 telah disetujui.</div>
+                    </div>
+                </div>
+                
+                <div class="profile-info">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    Rizky
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTENT BODY -->
+        <div class="content-body">
+            
+            <div class="header-section">
+                <h1 class="page-title">Daftar Permintaan Suku Cadang</h1>
+                <button class="btn-add-request" id="btnOpenModal">+ Tambah Permintaan</button>
+            </div>
+
+            <!-- TABLE PERMINTAAN SUKU CADANG -->
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No. Tiket</th>
+                            <th>Perangkat</th>
+                            <th>Komponen</th>
+                            <th>Jumlah</th>
+                            <th>Teknisi</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestTableBody">
+                        <tr>
+                            <td>#1027</td>
+                            <td>MacBook</td>
+                            <td>LCD</td>
+                            <td>1</td>
+                            <td>Rizky</td>
+                            <td>1 Okt 2026</td>
+                            <td>Dalam perbaikan</td>
+                        </tr>
+                        <tr>
+                            <td>#1026</td>
+                            <td>Laptop ASUS</td>
+                            <td>Cooling Fan</td>
+                            <td>1</td>
+                            <td>Raka</td>
+                            <td>20 Sept 2026</td>
+                            <td>Menunggu persetujuan</td>
+                        </tr>
+                        <tr>
+                            <td>#1025</td>
+                            <td>Laptop ACER</td>
+                            <td>Baterai</td>
+                            <td>1</td>
+                            <td>Dimas</td>
+                            <td>5 Sept 2026</td>
+                            <td>Diagnosis</td>
+                        </tr>
+                        <tr>
+                            <td>#1024</td>
+                            <td>Laptop HP</td>
+                            <td>LCD</td>
+                            <td>1</td>
+                            <td>Rizky</td>
+                            <td>28 Agu 2026</td>
+                            <td>Menunggu persetujuan</td>
+                        </tr>
+                        <tr>
+                            <td>#1023</td>
+                            <td>Laptop Lenovo</td>
+                            <td>Keyboard</td>
+                            <td>1</td>
+                            <td>Raka</td>
+                            <td>28 Agu 2026</td>
+                            <td>Diagnosis</td>
+                        </tr>
+                        <!-- Baris tambahan agar efek scroll langsung terlihat -->
+                        <tr>
+                            <td>#1022</td>
+                            <td>PC Rakitan</td>
+                            <td>Power Supply 550W</td>
+                            <td>1</td>
+                            <td>Rizky</td>
+                            <td>25 Agu 2026</td>
+                            <td>Disetujui</td>
+                        </tr>
+                        <tr>
+                            <td>#1021</td>
+                            <td>MacBook Pro</td>
+                            <td>Baterai</td>
+                            <td>1</td>
+                            <td>Dimas</td>
+                            <td>21 Agu 2026</td>
+                            <td>Menunggu persetujuan</td>
+                        </tr>
+                        <tr>
+                            <td>#1020</td>
+                            <td>Laptop MSI</td>
+                            <td>Thermal Paste</td>
+                            <td>2</td>
+                            <td>Raka</td>
+                            <td>18 Agu 2026</td>
+                            <td>Disetujui</td>
+                        </tr>
+                        <tr>
+                            <td>#1019</td>
+                            <td>Laptop Dell</td>
+                            <td>RAM 8GB DDR4</td>
+                            <td>2</td>
+                            <td>Rizky</td>
+                            <td>15 Agu 2026</td>
+                            <td>Dalam pengiriman</td>
+                        </tr>
+                        <tr>
+                            <td>#1018</td>
+                            <td>Laptop ASUS</td>
+                            <td>SSD 1TB NVMe</td>
+                            <td>1</td>
+                            <td>Dimas</td>
+                            <td>12 Agu 2026</td>
+                            <td>Selesai</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL FORM TAMBAH PERMINTAAN -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Tambah Permintaan Suku Cadang</h2>
+                <button class="btn-close-modal" id="btnCloseModal">×</button>
+            </div>
+            <form id="requestForm">
+                <div class="form-group">
+                    <label for="inputTiket">No. Tiket</label>
+                    <input type="text" id="inputTiket" placeholder="Contoh: #1030" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputPerangkat">Perangkat</label>
+                    <input type="text" id="inputPerangkat" placeholder="Contoh: MacBook Air / Laptop ASUS" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputKomponen">Komponen Suku Cadang</label>
+                    <input type="text" id="inputKomponen" placeholder="Contoh: SSD 512GB / Keyboard" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputJumlah">Jumlah</label>
+                    <input type="number" id="inputJumlah" value="1" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputTanggal">Tanggal</label>
+                    <input type="text" id="inputTanggal" value="23 Okt 2026" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">Batal</button>
+                    <button type="submit" class="btn-save-request">Simpan Permintaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPT FUNCTIONAL -->
+    <script>
+        // Notifikasi Dropdown
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // Modal Form Toggle
+        const btnOpenModal = document.getElementById('btnOpenModal');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancelModal = document.getElementById('btnCancelModal');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const requestForm = document.getElementById('requestForm');
+        const requestTableBody = document.getElementById('requestTableBody');
+
+        function openModal() {
+            modalOverlay.classList.add('show');
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('show');
+            requestForm.reset();
+        }
+
+        btnOpenModal.addEventListener('click', openModal);
+        btnCloseModal.addEventListener('click', closeModal);
+        btnCancelModal.addEventListener('click', closeModal);
+
+        // Tambah data ke tabel secara dinamis
+        requestForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const tiket = document.getElementById('inputTiket').value;
+            const perangkat = document.getElementById('inputPerangkat').value;
+            const komponen = document.getElementById('inputKomponen').value;
+            const jumlah = document.getElementById('inputJumlah').value;
+            const tanggal = document.getElementById('inputTanggal').value;
+
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td>${tiket}</td>
+                <td>${perangkat}</td>
+                <td>${komponen}</td>
+                <td>${jumlah}</td>
+                <td>Rizky</td>
+                <td>${tanggal}</td>
+                <td>Menunggu persetujuan</td>
+            `;
+
+            requestTableBody.insertBefore(newRow, requestTableBody.firstChild);
+            alert("Permintaan suku cadang berhasil ditambahkan!");
+            closeModal();
+        });
+    </script>
+</body>
+</html>
