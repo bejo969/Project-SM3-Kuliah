@@ -30,7 +30,7 @@
             <header class="topbar">
                 <div>
                     <h1>Data Pelanggan</h1>
-                    <p class="sub">Pelanggan yang tercatat dari tiket servis, transaksi, dan konsultasi.</p>
+                    <p class="sub">Semua pelanggan yang terdaftar di ServiQo.</p>
                 </div>
                 <div class="who">
                     <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
@@ -44,7 +44,7 @@
 
             <div class="card">
                 <h2>Daftar Pelanggan</h2>
-                <p class="muted" style="margin-bottom: 14px;">Catatan: nama lengkap dan email pelanggan tidak tersedia di API saat ini, jadi pelanggan ditampilkan berdasarkan ID akunnya. Daftar ini digabungkan dari tiket servis, transaksi, dan konsultasi yang tercatat.</p>
+                <p class="muted" style="margin-bottom: 14px;">Nama, email, dan username diambil dari daftar pengguna terdaftar. Jumlah tiket, transaksi, dan konsultasi dihitung dari data yang tercatat untuk masing-masing pelanggan.</p>
                 <div id="pelangganWrap">
                     <p class="muted">Memuat data pelanggan...</p>
                 </div>
@@ -60,32 +60,32 @@
 
         (async () => {
             try {
-                const [tiketRes, konsultasiRes, transaksiRes] = await Promise.all([
+                const [usersRes, tiketRes, konsultasiRes, transaksiRes] = await Promise.all([
+                    api('/api/users'),
                     api('/api/tiket'),
                     api('/api/konsultasi'),
                     api('/api/transaksi')
                 ]);
                 const map = {};
-                function ensure(id) {
-                    if (!map[id]) map[id] = { id, tiket: 0, transaksi: 0, konsultasi: 0, terakhir: null };
-                    return map[id];
-                }
+                (usersRes.users || []).forEach(u => {
+                    map[u.id_user] = { id: u.id_user, nama: u.nama, email: u.email, username: u.username, no_hp: u.no_hp, tiket: 0, transaksi: 0, konsultasi: 0, terakhir: null };
+                });
                 function touch(p, dateStr) {
                     if (dateStr && (!p.terakhir || dateStr > p.terakhir)) p.terakhir = dateStr;
                 }
-                (tiketRes.tiket || []).forEach(t => { const p = ensure(t.id_user); p.tiket++; touch(p, t.tgl_masuk); });
-                (konsultasiRes.konsultasi || []).forEach(k => { const p = ensure(k.id_user); p.konsultasi++; touch(p, k.tanggal); });
-                (transaksiRes.transaksi || []).forEach(tr => { const p = ensure(tr.id_user); p.transaksi++; touch(p, tr.tanggal); });
+                (tiketRes.tiket || []).forEach(t => { if (map[t.id_user]) { map[t.id_user].tiket++; touch(map[t.id_user], t.tgl_masuk); } });
+                (konsultasiRes.konsultasi || []).forEach(k => { if (map[k.id_user]) { map[k.id_user].konsultasi++; touch(map[k.id_user], k.tanggal); } });
+                (transaksiRes.transaksi || []).forEach(tr => { if (map[tr.id_user]) { map[tr.id_user].transaksi++; touch(map[tr.id_user], tr.tanggal); } });
 
                 const rows = Object.values(map).sort((a, b) => (b.terakhir || '').localeCompare(a.terakhir || ''));
                 const wrap = document.getElementById('pelangganWrap');
                 if (rows.length === 0) {
-                    wrap.innerHTML = emptyState('👥', 'Belum ada pelanggan yang tercatat.');
+                    wrap.innerHTML = emptyState('👥', 'Belum ada pelanggan yang terdaftar.');
                     return;
                 }
-                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID Pelanggan</th><th>Pelanggan</th><th class="num">Tiket</th><th class="num">Transaksi</th><th class="num">Konsultasi</th><th>Aktivitas Terakhir</th></tr></thead><tbody>' +
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Username</th><th>No. HP</th><th class="num">Tiket</th><th class="num">Transaksi</th><th class="num">Konsultasi</th><th>Aktivitas Terakhir</th></tr></thead><tbody>' +
                     rows.map(p =>
-                        '<tr><td>#' + p.id + '</td><td>Pelanggan #' + p.id + '</td>' +
+                        '<tr><td>#' + p.id + '</td><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.username || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
                         '<td class="num">' + p.tiket + '</td><td class="num">' + p.transaksi + '</td><td class="num">' + p.konsultasi + '</td>' +
                         '<td>' + fmtDate(p.terakhir) + '</td></tr>'
                     ).join('') + '</tbody></table>';
