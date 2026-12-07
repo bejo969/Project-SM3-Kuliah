@@ -26,7 +26,7 @@
     <main class="main">
         <header class="topbar">
             <div>
-                <h1>Dashboard Customer</h1>
+                <h1 id="greetTitle">Dashboard Customer</h1>
                 <p class="sub">Ringkasan tiket servis dan transaksi Anda.</p>
             </div>
             <div class="who">
@@ -59,7 +59,7 @@
             <div style="height:14px"></div>
             <p class="muted" id="tiketEmpty">Memuat tiket...</p>
             <table class="tbl" id="tiketTable" style="display:none">
-                <thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead>
+                <thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead>
                 <tbody id="tiketBody"></tbody>
             </table>
         </div>
@@ -89,14 +89,29 @@
             document.getElementById(bodyId).innerHTML = rows.map(rowHtml).join('');
         }
     }
+    function firstName(nama) {
+        return String(nama || '').trim().split(/\s+/)[0] || '';
+    }
+    function perangkatLabel(p) {
+        if (!p) return '-';
+        return [p.jenis, p.merek, p.model].filter(function (x) { return x; }).join(' ') || ('Perangkat #' + p.id_perangkat);
+    }
 
     (async () => {
         try {
             const me = await api('/api/auth/me');
             const u = me.user;
+            document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(u.nama) || 'Customer') + '!';
             document.getElementById('profile').textContent =
                 'Nama: ' + (u.nama || '-') + ' | Email: ' + (u.email || '-') + ' | Username: ' + (u.username || '-') +
                 ' | No. HP: ' + (u.no_hp || '-') + ' | Alamat: ' + (u.alamat || '-');
+
+            // Peta perangkat milik customer (GET /api/perangkat) untuk kolom Perangkat.
+            let pMap = {};
+            try {
+                const pr = await api('/api/perangkat');
+                (pr.perangkat || []).forEach(function (p) { pMap[p.id_perangkat] = perangkatLabel(p); });
+            } catch (e) { /* kolom Perangkat tampil sebagai ID kalau gagal dimuat */ }
 
             const tiket = await api('/api/tiket');
             const listTiket = tiket.tiket || [];
@@ -104,7 +119,7 @@
             document.getElementById('statTiketAktif').textContent = aktif.length;
             document.getElementById('statTiketSelesai').textContent = listTiket.filter(t => t.status === 'Selesai').length;
             fillTable('tiketEmpty', 'tiketTable', 'tiketBody', listTiket, t =>
-                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_perangkat] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
                 '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Lihat</a></td></tr>');
 
             const transaksi = await api('/api/transaksi');
