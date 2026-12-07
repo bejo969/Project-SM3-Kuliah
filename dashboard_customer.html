@@ -27,7 +27,7 @@
         <header class="topbar">
             <div>
                 <h1 id="greetTitle">Dashboard Customer</h1>
-                <p class="sub">Berikut daftar tiket servis Anda.</p>
+                <p class="sub">Berikut adalah daftar tiket servis Anda.</p>
             </div>
             <div class="who">
                 <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
@@ -47,7 +47,7 @@
             <div style="height:14px"></div>
             <p class="muted" id="tiketEmpty">Memuat tiket...</p>
             <table class="tbl" id="tiketTable" style="display:none">
-                <thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Status</th></tr></thead>
                 <tbody id="tiketBody"></tbody>
             </table>
         </div>
@@ -81,7 +81,7 @@
         try {
             const me = await api('/api/auth/me');
             const u = me.user;
-            document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(u.nama) || 'Customer') + '!';
+            document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(u.nama) || 'Customer');
 
             // Peta perangkat milik customer (GET /api/perangkat) untuk kolom Perangkat.
             let pMap = {};
@@ -93,8 +93,7 @@
             const tiket = await api('/api/tiket');
             const listTiket = tiket.tiket || [];
             fillTable('tiketEmpty', 'tiketTable', 'tiketBody', listTiket, t =>
-                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_perangkat] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + statusPill(t.status) + '</td>' +
-                '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Lihat</a></td></tr>');
+                '<tr><td><a href="customer_detail_tiket.html?id=' + t.id_tiket + '">#' + t.id_tiket + '</a></td><td>' + esc(pMap[t.id_perangkat] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + statusPill(t.status) + '</td></tr>');
 
         } catch (err) {
             if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }

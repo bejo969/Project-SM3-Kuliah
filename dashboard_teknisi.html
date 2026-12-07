@@ -24,7 +24,7 @@
             <div class="topbar">
                 <div>
                     <h1 id="greetTitle">Dashboard Teknisi</h1>
-                    <div class="sub">Berikut ringkasan tugas dan progress Anda hari ini.</div>
+                    <div class="sub">Berikut adalah ringkasan tugas dan tiket servis Anda hari ini.</div>
                 </div>
                 <div class="who">
                     <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔<span class="dot"></span></a>
@@ -99,7 +99,7 @@
                 } else {
                     wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th></th></tr></thead><tbody>' +
                         rows.map(t =>
-                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_tiket] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td>' +
+                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_tiket] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + esc(t.status) + '</td>' +
                             '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
                         ).join('') + '</tbody></table>';
                 }

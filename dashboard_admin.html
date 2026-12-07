@@ -49,9 +49,22 @@
                 </div>
                 <div class="card">
                     <h2>Ringkasan Keuangan (Hari Ini)</h2>
-                    <div class="finance-big" id="financeToday">Rp 0</div>
-                    <div class="finance-sub">Total Pemasukan</div>
-                    <div class="finance-sub" id="financeChange" style="display:none"></div>
+                    <div class="finance-row">
+                        <span class="finance-bullet">•</span>
+                        <div class="finance-text">
+                            <div class="finance-big" id="financeToday">Rp 0</div>
+                            <div class="finance-sub"><strong>Total Pemasukan</strong></div>
+                        </div>
+                        <span class="finance-up" id="financeChange" style="display:none"></span>
+                    </div>
+                    <div class="finance-row">
+                        <span class="finance-bullet">•</span>
+                        <div class="finance-text">
+                            <div class="finance-big" id="financeYesterday">Rp 0</div>
+                            <div class="finance-sub"><strong>Total Pemasukan</strong></div>
+                        </div>
+                        <span class="finance-up" id="financeChangeYesterday" style="display:none"></span>
+                    </div>
                     <p class="muted" style="margin-top:12px">Dihitung dari transaksi dengan status Terverifikasi.</p>
                 </div>
             </div>
@@ -77,17 +90,23 @@
             const d = new Date(Date.now() + (offset || 0) * 86400000);
             return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         }
+        // Jam HH:MM dari string tanggal "YYYY-MM-DD HH:MM:SS" (atau ISO).
+        function fmtTime(s) {
+            const m = String(s || '').match(/(\d{2}):(\d{2})/);
+            return m ? m[1] + ':' + m[2] : '-';
+        }
 
         // Diagram Status Tiket (pie chart penuh CSS conic-gradient, tanpa library).
+        // Palet warna sesuai Figma; legenda tampil di bawah diagram (CSS .donut-wrap).
         function renderDonut(rows) {
             const buckets = [
-                { label: 'Tiket Baru', color: '#1E4E8C', count: rows.filter(t => t.status === 'Dibuat').length },
-                { label: 'Diagnosis', color: '#89C4FF', count: rows.filter(t => t.status === 'Diagnosis').length },
-                { label: 'Menunggu Persetujuan', color: '#F2C94C', count: rows.filter(t => t.status === 'Menunggu Persetujuan').length },
-                { label: 'Dalam Perbaikan', color: '#2878C8', count: rows.filter(t => ['Dalam Perbaikan', 'Ditugaskan'].indexOf(t.status) !== -1).length },
-                { label: 'Menunggu Suku Cadang', color: '#F2994A', count: rows.filter(t => t.status === 'Menunggu Suku Cadang').length },
-                { label: 'QC', color: '#9B51E0', count: rows.filter(t => t.status === 'Menunggu QC').length },
-                { label: 'Selesai', color: '#1E9E6A', count: rows.filter(t => t.status === 'Selesai').length }
+                { label: 'Tiket Baru', color: '#F15BB5', count: rows.filter(t => t.status === 'Dibuat').length },
+                { label: 'Diagnosis', color: '#B388EB', count: rows.filter(t => t.status === 'Diagnosis').length },
+                { label: 'Menunggu Persetujuan', color: '#4DD8E6', count: rows.filter(t => t.status === 'Menunggu Persetujuan').length },
+                { label: 'Dalam Perbaikan', color: '#2E9BD6', count: rows.filter(t => ['Dalam Perbaikan', 'Ditugaskan'].indexOf(t.status) !== -1).length },
+                { label: 'Menunggu Suku Cadang', color: '#8AA8C8', count: rows.filter(t => t.status === 'Menunggu Suku Cadang').length },
+                { label: 'QC', color: '#7FC4E8', count: rows.filter(t => t.status === 'Menunggu QC').length },
+                { label: 'Selesai', color: '#1F6FAE', count: rows.filter(t => t.status === 'Selesai').length }
             ];
             const known = ['Dibuat', 'Diagnosis', 'Menunggu Persetujuan', 'Dalam Perbaikan', 'Ditugaskan', 'Menunggu Suku Cadang', 'Menunggu QC', 'Selesai'];
             const other = rows.filter(t => known.indexOf(t.status) === -1).length;
@@ -120,7 +139,7 @@
         (async () => {
             try {
                 const me = await fillTopbar('login_admin.html', 'Admin');
-                document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(me.nama) || 'Admin') + '!';
+                document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(me.nama) || 'Admin');
 
                 const tiket = await api('/api/tiket');
                 const transaksi = await api('/api/transaksi');
@@ -129,24 +148,36 @@
 
                 renderDonut(rows);
 
-                // Ringkasan Keuangan: hanya transaksi berstatus Terverifikasi yang
-                // dihitung sebagai pemasukan. Persentase vs kemarin hanya tampil
-                // kalau total kemarin > 0 (tidak pernah menulis angka palsu).
+                // Ringkasan Keuangan ala Figma: dua baris "Total Pemasukan".
+                // Baris 1 = pemasukan hari ini (terverifikasi) + badge vs kemarin.
+                // Baris 2 = pemasukan kemarin (terverifikasi) + badge vs lusa.
+                // Badge disembunyikan bila pembandingnya 0 (tidak pernah menulis angka palsu).
                 const paid = listTrx.filter(t => t.status === 'Terverifikasi');
                 const sumOf = arr => arr.reduce((s, t) => s + Number(t.total || 0), 0);
-                const todayStr = localDay(0), ydayStr = localDay(-1);
+                const todayStr = localDay(0), ydayStr = localDay(-1), dayBeforeStr = localDay(-2);
                 const todayTotal = sumOf(paid.filter(t => String(t.tanggal || '').slice(0, 10) === todayStr));
                 const ydayTotal = sumOf(paid.filter(t => String(t.tanggal || '').slice(0, 10) === ydayStr));
+                const dayBeforeTotal = sumOf(paid.filter(t => String(t.tanggal || '').slice(0, 10) === dayBeforeStr));
                 document.getElementById('financeToday').textContent = fmtRp(todayTotal);
+                document.getElementById('financeYesterday').textContent = fmtRp(ydayTotal);
                 const chEl = document.getElementById('financeChange');
                 if (ydayTotal > 0) {
                     const pct = Math.round((todayTotal - ydayTotal) / ydayTotal * 100);
                     chEl.style.display = '';
-                    chEl.innerHTML = '<span class="' + (pct >= 0 ? 'finance-up' : 'finance-down') + '">' +
-                        (pct >= 0 ? '▲ +' : '▼ ') + pct + '%</span> dari kemarin';
+                    chEl.className = pct >= 0 ? 'finance-up' : 'finance-down';
+                    chEl.textContent = (pct >= 0 ? '↑ +' : '↓ ') + pct + '% dari kemarin';
+                }
+                const chYEl = document.getElementById('financeChangeYesterday');
+                if (dayBeforeTotal > 0) {
+                    const pctY = Math.round((ydayTotal - dayBeforeTotal) / dayBeforeTotal * 100);
+                    chYEl.style.display = '';
+                    chYEl.className = pctY >= 0 ? 'finance-up' : 'finance-down';
+                    chYEl.textContent = (pctY >= 0 ? '↑ +' : '↓ ') + pctY + '% dari hari sebelumnya';
                 }
 
-                // Aktivitas Teknisi: dikelompokkan dari tiket yang ditugaskan.
+                // Aktivitas Teknisi ala Figma: kolom No. | Nama Teknisi |
+                // Waktu Masuk | Status. Waktu Masuk = jam HH:MM dari tiket
+                // paling awal teknisi itu; Status = teks polos "Aktif".
                 // Nama teknisi diambil dari GET /api/teknisi bila tersedia.
                 let techNames = {}, techFallback = false;
                 try {
@@ -165,16 +196,16 @@
                 } else {
                     const act = ids.map(function (id) {
                         const list = byTech[id].slice().sort(function (a, b) {
-                            return String(b.tgl_masuk || '').localeCompare(String(a.tgl_masuk || ''));
+                            return String(a.tgl_masuk || '').localeCompare(String(b.tgl_masuk || ''));
                         });
-                        return { id: id, name: techNames[id] || ('Teknisi #' + id), count: list.length, last: list[0] };
+                        return { id: id, name: techNames[id] || ('Teknisi #' + id), count: list.length, first: list[0] };
                     }).sort(function (a, b) { return b.count - a.count; });
                     if (act.some(function (a) { return a.name.indexOf('Teknisi #') === 0; })) {
                         document.getElementById('techNote').style.display = '';
                     }
-                    techWrap.innerHTML = '<table class="tbl"><thead><tr><th>Teknisi</th><th>Status Terakhir</th><th>Terakhir Aktif</th></tr></thead><tbody>' +
-                        act.map(function (a) {
-                            return '<tr><td>' + esc(a.name) + '</td><td>' + statusPill(a.last.status) + '</td><td>' + fmtDate(a.last.tgl_masuk) + '</td></tr>';
+                    techWrap.innerHTML = '<table class="tbl"><thead><tr><th>No.</th><th>Nama Teknisi</th><th>Waktu Masuk</th><th>Status</th></tr></thead><tbody>' +
+                        act.map(function (a, i) {
+                            return '<tr><td>' + (i + 1) + '</td><td>' + esc(a.name) + '</td><td>' + fmtTime(a.first.tgl_masuk) + '</td><td>Aktif</td></tr>';
                         }).join('') + '</tbody></table>';
                 }
 

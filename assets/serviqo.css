@@ -1,6 +1,7 @@
 /* ServiQo — gaya visual sesuai desain Figma teman (ServiQo servis center)
-   Palet: navy #1E4E8C, biru muda #89C4FF, latar #F4F8FD, kartu putih.
-   Font: Poppins. Sudut membulat di mana-mana. */
+   Palet: navy #1E4E8C, biru muda #89C4FF, latar #DCE9F7, kartu putih.
+   Font: Poppins (konten), Georgia serif (menu sidebar, sesuai Figma).
+   Header tabel biru muda pucat dengan teks hitam tebal rata tengah, baris zebra. */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -9,7 +10,7 @@
   --blue: #2878C8;
   --sky: #89C4FF;
   --sky-soft: #DCEEFF;
-  --bg: #F4F8FD;
+  --bg: #DCE9F7;
   --card: #FFFFFF;
   --ink: #1A2B3C;
   --muted: #6B7C8D;
@@ -67,17 +68,17 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
 }
 .sidebar .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
 .sidebar .brand img { width: 44px; height: 44px; object-fit: contain; }
-.sidebar .brand span { font-size: 21px; font-weight: 700; color: var(--navy); letter-spacing: -.5px; }
+.sidebar .brand span { font-size: 21px; font-weight: 700; color: #000; letter-spacing: -.5px; font-family: Georgia, 'Times New Roman', serif; }
 .menu { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .menu a {
   display: flex; align-items: center; gap: 11px; padding: 11px 13px; border-radius: 12px;
-  color: #3A4F63; font-size: 14px; font-weight: 500; white-space: nowrap;
+  color: #000; font-size: 14px; font-weight: 500; font-family: Georgia, 'Times New Roman', serif;
 }
 .menu a:hover { background: var(--bg); text-decoration: none; }
-.menu a.active { background: var(--sky-soft); color: var(--navy); font-weight: 600; }
-.menu a .ico { font-size: 17px; width: 22px; text-align: center; }
+.menu a.active { background: #5FB0F5; color: #000; font-weight: 600; }
+.menu a .ico, .logout-link .ico { display: none; }
 .menu .sep { font-size: 11px; font-weight: 700; letter-spacing: .8px; color: var(--muted); padding: 14px 13px 6px; text-transform: uppercase; }
-.logout-link { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border-radius: 12px; color: var(--red); font-weight: 600; font-size: 14px; background: none; border: none; text-align: left; width: 100%; }
+.logout-link { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border-radius: 12px; color: #000; font-weight: 600; font-size: 14px; background: none; border: none; text-align: left; width: 100%; font-family: Georgia, 'Times New Roman', serif; }
 .logout-link:hover { background: var(--red-bg); }
 .main { flex: 1; min-width: 0; padding: 20px 28px 40px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
@@ -87,7 +88,8 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
 .bell { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #FFF; display: grid; place-items: center; font-size: 18px; color: var(--navy); text-decoration: none; }
 .bell:hover { text-decoration: none; background: var(--bg); }
 .bell .dot { position: absolute; top: 8px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 2px solid #FFF; }
-.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #FFF; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+/* Topbar ala Figma: hanya lonceng + nama, tanpa lingkaran avatar dan label role. */
+.avatar, .who .role { display: none; }
 .who .name { font-size: 14px; font-weight: 600; line-height: 1.25; }
 .who .role { font-size: 12px; color: var(--muted); }
 
@@ -104,13 +106,16 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
 
 table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .tbl th, .tbl td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.tbl thead th { background: var(--navy); color: #FFF; font-weight: 600; }
+.tbl thead th { background: #D6EAF8; color: #000; text-align: center; font-weight: 700; }
 .tbl thead th:first-child { border-radius: 10px 0 0 0; }
 .tbl thead th:last-child { border-radius: 0 10px 0 0; }
+.tbl tbody tr:nth-child(even) { background: #EDEDED; }
 .tbl tbody tr:hover { background: #F8FBFF; }
 .tbl .num { text-align: right; }
 
 .pill { display: inline-block; padding: 4px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* Pil status ala Figma (tabel customer): titik hitam di depan teks pil. */
+.pill::before { content: "● "; color: #000; }
 .pill-blue { background: var(--blue-pill-bg); color: var(--blue-pill); }
 .pill-yellow { background: var(--yellow-bg); color: var(--yellow); }
 .pill-green { background: var(--green-bg); color: var(--green); }
@@ -165,16 +170,20 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 /* ---------- Pie chart status & keuangan (dashboard admin) ---------- */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.donut-wrap { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
-.donut { width: 150px; height: 150px; border-radius: 50%; flex-shrink: 0; position: relative; background: #E8EDF2; }
-.legend { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.donut-wrap { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.donut { width: 180px; height: 180px; border-radius: 50%; flex-shrink: 0; position: relative; background: #E8EDF2; }
+.legend { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; width: 100%; }
 .legend li { display: flex; align-items: center; gap: 9px; }
 .legend .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
 .legend .cnt { margin-left: auto; font-weight: 700; padding-left: 16px; }
 .finance-big { font-size: 30px; font-weight: 700; color: var(--navy); }
 .finance-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
-.finance-up { color: var(--green); font-weight: 600; }
-.finance-down { color: var(--red); font-weight: 600; }
+/* Badge keuangan ala Figma: pil mint dengan teks hitam. */
+.finance-up, .finance-down { background: #C8F7C5; color: #000; padding: 4px 12px; border-radius: 999px; font-weight: 700; }
+.finance-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.finance-row:last-of-type { margin-bottom: 0; }
+.finance-bullet { font-size: 20px; color: var(--navy); line-height: 1; }
+.finance-text { flex: 1; min-width: 0; }
 
 @media (max-width: 860px) {
   .layout { flex-direction: column; }
