@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Chatbot</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
+                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
+                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
+                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
+                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
+                <a href="admin_chatbot.html" class="active"><span class="ico">🤖</span>Chatbot</a>
+                <div class="sep">Pengaturan</div>
+                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
+                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+            </nav>
+            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <h1>Chatbot ServiQo</h1>
+                    <p class="sub">Asisten otomatis untuk menjawab pertanyaan umum pelanggan.</p>
+                </div>
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="card">
+                <h2>Chat dengan Bot ServiQo</h2>
+                <p class="muted" style="margin-bottom: 16px;">Chatbot demo — belum tersambung ke backend. Balasan dihasilkan otomatis dari skrip lokal.</p>
+                <div class="chat-box" id="chatBox" style="min-height: 240px;">
+                    <div class="bubble them">Halo! Saya Bot ServiQo. Ada yang bisa saya bantu? Coba tanyakan tentang jam operasional, biaya servis, cara melacak tiket, atau garansi.<span class="time">ServiQo Bot</span></div>
+                </div>
+                <form id="chatForm" style="display: flex; gap: 10px; margin-top: 16px;">
+                    <input type="text" class="input" id="chatInput" placeholder="Tulis pesan..." autocomplete="off" required>
+                    <button type="submit" class="btn btn-primary">Kirim</button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        const chatBox = document.getElementById('chatBox');
+
+        function addBubble(text, who) {
+            const div = document.createElement('div');
+            div.className = 'bubble ' + who;
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            div.textContent = text;
+            const span = document.createElement('span');
+            span.className = 'time';
+            span.textContent = who === 'me' ? 'Anda • ' + time : 'ServiQo Bot • ' + time;
+            div.appendChild(span);
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function botReply(text) {
+            const t = text.toLowerCase();
+            if (/(halo|hai|selamat|pagi|siang|sore|malam)/.test(t)) return 'Halo! Selamat datang di ServiQo. Silakan tanyakan tentang jam operasional, biaya servis, cara melacak tiket, atau garansi.';
+            if (/(jam|buka|tutup|operasional)/.test(t)) return 'Service center kami buka Senin sampai Sabtu, pukul 09.00–18.00. Hari Minggu dan tanggal merah kami tutup.';
+            if (/(biaya|harga|tarif|ongkos|estimasi)/.test(t)) return 'Biaya servis tergantung jenis kerusakan dan perangkat. Estimasi biaya akan dibuat teknisi setelah diagnosis dan perlu persetujuan Anda sebelum perbaikan dimulai.';
+            if (/(lacak|status|tiket|progres|perkembangan)/.test(t)) return 'Untuk melacak status tiket, Anda bisa login sebagai customer lalu melihat daftar tiket servis Anda, atau hubungi admin dengan menyebutkan nomor tiket.';
+            if (/(garansi|jaminan)/.test(t)) return 'Servis di ServiQo bergaransi 30 hari untuk perbaikan yang sama. Garansi tidak berlaku untuk kerusakan akibat jatuh atau terkena cairan.';
+            if (/(lokasi|alamat|dimana|di mana)/.test(t)) return 'Service center kami beralamat di Jl. Merdeka No. 10, Jakarta. Anda bisa datang langsung pada jam operasional.';
+            if (/(terima kasih|makasih)/.test(t)) return 'Sama-sama! Senang bisa membantu. Ada lagi yang bisa saya bantu?';
+            return 'Maaf, saya belum memahami pertanyaan itu. Coba tanyakan tentang jam operasional, biaya servis, cara melacak tiket, atau garansi. Untuk bantuan lebih lanjut, silakan hubungi admin melalui Omnichannel Inbox.';
+        }
+
+        document.getElementById('chatForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            addBubble(text, 'me');
+            input.value = '';
+            setTimeout(() => addBubble(botReply(text), 'them'), 500);
+        });
+    </script>
+</body>
+</html>

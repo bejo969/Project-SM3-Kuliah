@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Suku Cadang</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
+                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html" class="active"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1>Suku Cadang</h1>
+                    <div class="sub">Stok suku cadang dan pemakaian untuk perbaikan.</div>
+                </div>
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Teknisi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Stok Suku Cadang</h2>
+                <div id="stokWrap"><p class="muted">Memuat suku cadang...</p></div>
+            </div>
+
+            <div class="card">
+                <h2>Pakai Suku Cadang untuk Tiket</h2>
+                <p class="muted" style="margin-bottom:14px;">Pengadaan dan penambahan stok hanya bisa dilakukan oleh admin.</p>
+                <form id="pakaiForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="pilihTiket">Tiket</label>
+                            <select id="pilihTiket" class="input" required>
+                                <option value="">— Memuat tiket... —</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="pilihSukuCadang">Suku Cadang</label>
+                            <select id="pilihSukuCadang" class="input" required>
+                                <option value="">— Memuat suku cadang... —</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field" style="max-width:220px;">
+                        <label for="jumlahPakai">Jumlah</label>
+                        <input type="number" id="jumlahPakai" class="input" min="1" value="1" required>
+                    </div>
+                    <p class="muted" id="stokInfo"></p>
+                    <button type="submit" class="btn btn-primary">Tambah ke Perbaikan</button>
+                    <div id="pakaiMsg" class="msg"></div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        let daftarSukuCadang = [];
+
+        function isiOpsiSukuCadang() {
+            const sel = document.getElementById('pilihSukuCadang');
+            sel.innerHTML = '<option value="">— Pilih suku cadang —</option>' + daftarSukuCadang.map(s =>
+                '<option value="' + s.id_suku_cadang + '">' + esc(s.nama) + ' — ' + fmtRp(s.harga) + ' (stok: ' + s.stok + ')</option>'
+            ).join('');
+        }
+        document.getElementById('pilihSukuCadang').addEventListener('change', (e) => {
+            const s = daftarSukuCadang.find(x => String(x.id_suku_cadang) === e.target.value);
+            document.getElementById('stokInfo').textContent = s ? ('Stok tersedia: ' + s.stok + ' — Harga: ' + fmtRp(s.harga) + ' per unit.') : '';
+        });
+
+        async function muatStok() {
+            try {
+                const sc = await api('/api/suku-cadang');
+                daftarSukuCadang = sc.suku_cadang || [];
+                isiOpsiSukuCadang();
+                const wrap = document.getElementById('stokWrap');
+                if (daftarSukuCadang.length === 0) {
+                    wrap.innerHTML = emptyState('⚙️', 'Belum ada data suku cadang.');
+                    return;
+                }
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th class="num">Harga</th><th class="num">Stok</th><th>Ketersediaan</th></tr></thead><tbody>' +
+                    daftarSukuCadang.map(s =>
+                        '<tr><td>' + esc(s.nama) + '</td><td class="num">' + fmtRp(s.harga) + '</td><td class="num">' + s.stok + '</td><td>' + statusPill(Number(s.stok) > 0 ? 'Tersedia' : 'Tidak Tersedia') + '</td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('stokWrap').innerHTML = emptyState('⚠️', 'Gagal memuat suku cadang: ' + err.message);
+            }
+        }
+
+        (async () => {
+            muatStok();
+            try {
+                const data = await api('/api/tiket');
+                const rows = data.tiket || [];
+                const sel = document.getElementById('pilihTiket');
+                sel.innerHTML = rows.length === 0
+                    ? '<option value="">— Belum ada tiket —</option>'
+                    : '<option value="">— Pilih tiket —</option>' + rows.map(t =>
+                        '<option value="' + t.id_tiket + '">#' + t.id_tiket + ' — ' + esc(t.keluhan || '-') + ' (' + esc(t.status) + ')</option>'
+                    ).join('');
+            } catch (err) { /* daftar tiket gagal: form menampilkan pesan saat dipakai */ }
+        })();
+
+        document.getElementById('pakaiForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('pakaiMsg');
+            msg.className = 'msg'; msg.textContent = 'Menyimpan...';
+            try {
+                const data = await api('/api/tiket/' + encodeURIComponent(document.getElementById('pilihTiket').value) + '/detail-perbaikan', {
+                    method: 'POST',
+                    body: { id_suku_cadang: Number(document.getElementById('pilihSukuCadang').value), jumlah: Number(document.getElementById('jumlahPakai').value) }
+                });
+                msg.className = 'msg ok'; msg.textContent = data.message || 'Suku cadang ditambahkan ke perbaikan.';
+                muatStok();
+            } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
+        });
+    </script>
+</body>
+</html>

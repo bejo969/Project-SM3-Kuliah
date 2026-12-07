@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Daftar Suku Cadang</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
+                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
+                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
+                <a href="admin_suku_cadang.html" class="active"><span class="ico">🧰</span>Daftar Suku Cadang</a>
+                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
+                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
+                <div class="sep">Pengaturan</div>
+                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
+                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+            </nav>
+            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <h1>Daftar Suku Cadang</h1>
+                    <p class="sub">Stok suku cadang dan riwayat pengadaan ServiQo.</p>
+                </div>
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="card">
+                <h2>Stok Suku Cadang</h2>
+                <div id="stokWrap">
+                    <p class="muted">Memuat suku cadang...</p>
+                </div>
+                <p class="msg" id="stokMsg"></p>
+            </div>
+
+            <div class="card">
+                <h2>Tambah Suku Cadang</h2>
+                <form id="addForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="namaBaru">Nama Suku Cadang</label>
+                            <input type="text" class="input" id="namaBaru" required placeholder="Contoh: Baterai Laptop">
+                        </div>
+                        <div class="field">
+                            <label for="hargaBaru">Harga (Rp)</label>
+                            <input type="number" min="0" class="input" id="hargaBaru" required placeholder="Contoh: 250000">
+                        </div>
+                        <div class="field">
+                            <label for="stokBaru">Stok Awal</label>
+                            <input type="number" min="0" class="input" id="stokBaru" value="0">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Tambah Suku Cadang</button>
+                    <p class="msg" id="addMsg"></p>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Pengadaan</h2>
+                <div id="pengadaanWrap">
+                    <p class="muted">Memuat pengadaan...</p>
+                </div>
+                <h3>Tambah Pengadaan (stok otomatis bertambah)</h3>
+                <form id="pengadaanForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="pengadaanSuku">Suku Cadang</label>
+                            <select id="pengadaanSuku" class="input" required></select>
+                        </div>
+                        <div class="field">
+                            <label for="pengadaanSupplier">Supplier</label>
+                            <input type="text" class="input" id="pengadaanSupplier" placeholder="Contoh: PT Suku Cadang Jaya">
+                        </div>
+                        <div class="field">
+                            <label for="pengadaanJumlah">Jumlah</label>
+                            <input type="number" min="1" class="input" id="pengadaanJumlah" required placeholder="Contoh: 10">
+                        </div>
+                        <div class="field">
+                            <label for="pengadaanTanggal">Tanggal</label>
+                            <input type="date" class="input" id="pengadaanTanggal">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Simpan Pengadaan</button>
+                    <p class="msg" id="pengadaanMsg"></p>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        let allSuku = [];
+
+        function renderStok() {
+            const wrap = document.getElementById('stokWrap');
+            if (allSuku.length === 0) {
+                wrap.innerHTML = emptyState('🧰', 'Belum ada suku cadang.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th class="num">Harga</th><th class="num">Stok</th><th>Status</th><th>Ubah Stok</th></tr></thead><tbody>' +
+                allSuku.map(s =>
+                    '<tr><td>#' + s.id_suku_cadang + '</td><td>' + esc(s.nama) + '</td><td class="num">' + fmtRp(s.harga) + '</td>' +
+                    '<td class="num">' + s.stok + '</td><td>' + statusPill(s.stok > 0 ? 'Tersedia' : 'Tidak Tersedia') + '</td>' +
+                    '<td><input type="number" min="0" class="input" style="width: 90px; display: inline-block;" id="stok-' + s.id_suku_cadang + '" value="' + s.stok + '"> ' +
+                    '<button class="btn btn-sky btn-sm" onclick="updateStok(' + s.id_suku_cadang + ')">Simpan</button></td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        function renderPengadaan(rows) {
+            const wrap = document.getElementById('pengadaanWrap');
+            if (rows.length === 0) {
+                wrap.innerHTML = emptyState('📦', 'Belum ada pengadaan.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Suku Cadang</th><th>Supplier</th><th class="num">Jumlah</th><th>Tanggal</th></tr></thead><tbody>' +
+                rows.map(p => {
+                    const s = allSuku.find(x => x.id_suku_cadang === p.id_suku_cadang);
+                    return '<tr><td>#' + p.id_pengadaan + '</td><td>' + esc(s ? s.nama : ('Suku Cadang #' + p.id_suku_cadang)) + '</td>' +
+                        '<td>' + esc(p.supplier || '-') + '</td><td class="num">' + p.jumlah + '</td><td>' + fmtDate(p.tanggal) + '</td></tr>';
+                }).join('') + '</tbody></table>';
+        }
+
+        async function updateStok(id) {
+            const stok = Number(document.getElementById('stok-' + id).value);
+            const msg = document.getElementById('stokMsg');
+            msg.textContent = '';
+            msg.className = 'msg';
+            try {
+                await api('/api/suku-cadang/' + id + '/stok', { method: 'PATCH', body: { stok } });
+                msg.textContent = 'Stok berhasil diperbarui.';
+                msg.classList.add('ok');
+                await loadAll();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                msg.textContent = err.message || 'Gagal memperbarui stok.';
+                msg.classList.add('error');
+            }
+        }
+
+        document.getElementById('addForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('addMsg');
+            msg.textContent = '';
+            msg.className = 'msg';
+            try {
+                await api('/api/suku-cadang', {
+                    method: 'POST',
+                    body: {
+                        nama: document.getElementById('namaBaru').value.trim(),
+                        harga: Number(document.getElementById('hargaBaru').value),
+                        stok: Number(document.getElementById('stokBaru').value || 0)
+                    }
+                });
+                msg.textContent = 'Suku cadang berhasil ditambahkan.';
+                msg.classList.add('ok');
+                e.target.reset();
+                document.getElementById('stokBaru').value = '0';
+                await loadAll();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                msg.textContent = err.message || 'Gagal menambahkan suku cadang.';
+                msg.classList.add('error');
+            }
+        });
+
+        document.getElementById('pengadaanForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('pengadaanMsg');
+            msg.textContent = '';
+            msg.className = 'msg';
+            try {
+                await api('/api/pengadaan', {
+                    method: 'POST',
+                    body: {
+                        id_suku_cadang: Number(document.getElementById('pengadaanSuku').value),
+                        supplier: document.getElementById('pengadaanSupplier').value.trim() || undefined,
+                        jumlah: Number(document.getElementById('pengadaanJumlah').value),
+                        tanggal: document.getElementById('pengadaanTanggal').value || undefined
+                    }
+                });
+                msg.textContent = 'Pengadaan berhasil disimpan, stok bertambah.';
+                msg.classList.add('ok');
+                e.target.reset();
+                await loadAll();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                msg.textContent = err.message || 'Gagal menyimpan pengadaan.';
+                msg.classList.add('error');
+            }
+        });
+
+        async function loadAll() {
+            try {
+                const [sukuRes, pengadaanRes] = await Promise.all([api('/api/suku-cadang'), api('/api/pengadaan')]);
+                allSuku = sukuRes.suku_cadang || [];
+                renderStok();
+                renderPengadaan(pengadaanRes.pengadaan || []);
+                document.getElementById('pengadaanSuku').innerHTML = allSuku.map(s =>
+                    '<option value="' + s.id_suku_cadang + '">' + esc(s.nama) + ' (stok: ' + s.stok + ')</option>').join('');
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('stokWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        }
+        loadAll();
+    </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Detail Tiket</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html" class="active"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
+                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1 id="pageTitle">Detail Tiket</h1>
+                    <div class="sub"><a href="teknisi_tugas.html">&larr; Kembali ke Tugas Servis</a></div>
+                </div>
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Teknisi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="content"><p class="muted">Memuat detail tiket...</p></div>
+
+            <div class="card" id="statusCard" style="display:none;">
+                <h2>Ubah Status</h2>
+                <form id="statusForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="statusBaru">Status Baru</label>
+                            <select id="statusBaru" class="input" required>
+                                <option>Dibuat</option>
+                                <option>Ditugaskan</option>
+                                <option>Menunggu Persetujuan</option>
+                                <option>Disetujui</option>
+                                <option>Ditolak</option>
+                                <option>Dalam Perbaikan</option>
+                                <option>Menunggu QC</option>
+                                <option>Selesai</option>
+                                <option>Dibatalkan</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="statusKeterangan">Keterangan (opsional)</label>
+                            <input type="text" id="statusKeterangan" class="input" placeholder="Contoh: Perbaikan selesai, menunggu QC">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Simpan Status</button>
+                    <div id="statusMsg" class="msg"></div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        const params = new URLSearchParams(window.location.search);
+        const idTiket = params.get('id');
+
+        function tabelEstimasi(list) {
+            if (!list || list.length === 0) return emptyState('📝', 'Belum ada estimasi untuk tiket ini.');
+            return '<table class="tbl"><thead><tr><th>Diagnosis</th><th>Biaya</th><th>Waktu</th><th>Persetujuan</th></tr></thead><tbody>' +
+                list.map(e => '<tr><td>' + esc(e.hasil_diagnosis || '-') + '</td><td>' + fmtRp(e.biaya) + '</td><td>' + esc(e.waktu_hari == null ? '-' : e.waktu_hari + ' hari') + '</td><td>' + statusPill(e.status_persetujuan) + '</td></tr>').join('') +
+                '</tbody></table>';
+        }
+        function tabelPerbaikan(list) {
+            if (!list || list.length === 0) return emptyState('⚙️', 'Belum ada suku cadang yang dipakai untuk perbaikan ini.');
+            let total = 0;
+            const rows = list.map(d => {
+                total += Number(d.subtotal || 0);
+                return '<tr><td>' + esc(d.nama_suku_cadang || ('Suku cadang #' + d.id_suku_cadang)) + '</td><td class="num">' + fmtRp(d.harga_satuan) + '</td><td class="num">' + d.jumlah + '</td><td class="num">' + fmtRp(d.subtotal) + '</td></tr>';
+            }).join('');
+            return '<table class="tbl"><thead><tr><th>Suku Cadang</th><th class="num">Harga Satuan</th><th class="num">Jumlah</th><th class="num">Subtotal</th></tr></thead><tbody>' + rows +
+                '<tr><td colspan="3" style="font-weight:700;">Total</td><td class="num" style="font-weight:700;">' + fmtRp(total) + '</td></tr></tbody></table>';
+        }
+        function tabelQc(list) {
+            if (!list || list.length === 0) return emptyState('🔍', 'Belum ada hasil QC untuk tiket ini.');
+            return '<table class="tbl"><thead><tr><th>Tanggal</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody>' +
+                list.map(q => '<tr><td>' + fmtDate(q.tanggal) + '</td><td>' + statusPill(q.hasil) + '</td><td>' + esc(q.catatan || '-') + '</td></tr>').join('') +
+                '</tbody></table>';
+        }
+        function tabelBayar(list) {
+            if (!list || list.length === 0) return emptyState('💳', 'Belum ada pembayaran untuk tiket ini.');
+            return '<table class="tbl"><thead><tr><th>Tanggal</th><th>Metode</th><th class="num">Jumlah</th><th>Status</th></tr></thead><tbody>' +
+                list.map(p => '<tr><td>' + fmtDate(p.tanggal) + '</td><td>' + esc(p.metode || '-') + '</td><td class="num">' + fmtRp(p.jumlah) + '</td><td>' + statusPill(p.status) + '</td></tr>').join('') +
+                '</tbody></table>';
+        }
+        function timelineRiwayat(list) {
+            if (!list || list.length === 0) return emptyState('📋', 'Belum ada riwayat status.');
+            return '<ul class="timeline">' + list.map(r =>
+                '<li><div class="t">' + esc(r.status) + '</div><div class="d">' + fmtDate(r.tanggal) + (r.keterangan ? ' — ' + esc(r.keterangan) : '') + '</div></li>'
+            ).join('') + '</ul>';
+        }
+
+        (async () => {
+            if (!idTiket) {
+                document.getElementById('content').innerHTML = emptyState('⚠️', 'ID tiket tidak ditemukan. Buka halaman ini dari daftar tugas.');
+                return;
+            }
+            try {
+                const data = await api('/api/tiket/' + encodeURIComponent(idTiket));
+                const t = data.tiket;
+                document.getElementById('pageTitle').textContent = 'Detail Tiket #' + t.id_tiket;
+                const p = data.perangkat || {};
+                document.getElementById('content').innerHTML =
+                    '<div class="card"><h2>Informasi Tiket</h2><dl class="kv">' +
+                    '<dt>ID Tiket</dt><dd>#' + t.id_tiket + '</dd>' +
+                    '<dt>Status</dt><dd>' + statusPill(t.status) + '</dd>' +
+                    '<dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
+                    '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
+                    '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd>' +
+                    '</dl></div>' +
+                    '<div class="card"><h2>Perangkat</h2><dl class="kv">' +
+                    '<dt>Jenis</dt><dd>' + esc(p.jenis || '-') + '</dd>' +
+                    '<dt>Merek</dt><dd>' + esc(p.merek || '-') + '</dd>' +
+                    '<dt>Model</dt><dd>' + esc(p.model || '-') + '</dd>' +
+                    '<dt>Nomor Seri</dt><dd>' + esc(p.no_seri || '-') + '</dd>' +
+                    '</dl></div>' +
+                    '<div class="card"><h2>Estimasi</h2>' + tabelEstimasi(data.estimasi) + '</div>' +
+                    '<div class="card"><h2>Detail Perbaikan</h2>' + tabelPerbaikan(data.detail_perbaikan) + '</div>' +
+                    '<div class="card"><h2>Quality Control</h2>' + tabelQc(data.qc) + '</div>' +
+                    '<div class="card"><h2>Pembayaran Servis</h2>' + tabelBayar(data.pembayaran) + '</div>' +
+                    '<div class="card"><h2>Riwayat Status</h2>' + timelineRiwayat(data.riwayat_status) + '</div>';
+                document.getElementById('statusBaru').value = t.status;
+                document.getElementById('statusCard').style.display = '';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('content').innerHTML = emptyState('⚠️', 'Gagal memuat detail tiket: ' + err.message);
+            }
+        })();
+
+        document.getElementById('statusForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('statusMsg');
+            msg.className = 'msg';
+            msg.textContent = 'Menyimpan...';
+            try {
+                const data = await api('/api/tiket/' + encodeURIComponent(idTiket) + '/status', {
+                    method: 'PATCH',
+                    body: { status: document.getElementById('statusBaru').value, keterangan: document.getElementById('statusKeterangan').value.trim() || undefined }
+                });
+                msg.className = 'msg ok';
+                msg.textContent = data.message || 'Status tiket diperbarui.';
+                setTimeout(() => window.location.reload(), 800);
+            } catch (err) {
+                msg.className = 'msg error';
+                msg.textContent = err.message;
+            }
+        });
+    </script>
+</body>
+</html>

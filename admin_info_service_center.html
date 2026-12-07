@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Info Service Center</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
+                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
+                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
+                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
+                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
+                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
+                <div class="sep">Pengaturan</div>
+                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
+                <a href="admin_info_service_center.html" class="active"><span class="ico">🏢</span>Info Service Center</a>
+            </nav>
+            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <h1>Info Service Center</h1>
+                    <p class="sub">Informasi service center yang ditampilkan kepada pelanggan.</p>
+                </div>
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="card">
+                <h2>Pengaturan Informasi Service Center</h2>
+                <p class="muted" style="margin-bottom: 16px;">Disimpan lokal di browser — belum tersambung ke backend.</p>
+                <form id="infoForm">
+                    <div class="field">
+                        <label for="namaCenter">Nama Service Center</label>
+                        <input type="text" class="input" id="namaCenter" placeholder="Contoh: ServiQo Service Center">
+                    </div>
+                    <div class="field">
+                        <label for="alamatCenter">Alamat</label>
+                        <textarea class="input" id="alamatCenter" rows="3" placeholder="Contoh: Jl. Merdeka No. 10, Jakarta"></textarea>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="teleponCenter">No. Telepon</label>
+                            <input type="tel" class="input" id="teleponCenter" placeholder="Contoh: 021-1234567">
+                        </div>
+                        <div class="field">
+                            <label for="jamCenter">Jam Operasional</label>
+                            <input type="text" class="input" id="jamCenter" placeholder="Contoh: Senin–Sabtu, 09.00–18.00">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Simpan Informasi</button>
+                    <p class="msg" id="infoMsg"></p>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        const INFO_KEY = 'serviqo_info_service_center';
+
+        function loadInfo() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(INFO_KEY) || '{}');
+                document.getElementById('namaCenter').value = saved.nama || 'ServiQo Service Center';
+                document.getElementById('alamatCenter').value = saved.alamat || '';
+                document.getElementById('teleponCenter').value = saved.telepon || '';
+                document.getElementById('jamCenter').value = saved.jam || '';
+            } catch (e) { /* abaikan data lokal yang rusak */ }
+        }
+
+        document.getElementById('infoForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const data = {
+                nama: document.getElementById('namaCenter').value.trim(),
+                alamat: document.getElementById('alamatCenter').value.trim(),
+                telepon: document.getElementById('teleponCenter').value.trim(),
+                jam: document.getElementById('jamCenter').value.trim()
+            };
+            localStorage.setItem(INFO_KEY, JSON.stringify(data));
+            const msg = document.getElementById('infoMsg');
+            msg.textContent = 'Informasi service center berhasil disimpan di browser ini.';
+            msg.className = 'msg ok';
+        });
+
+        loadInfo();
+    </script>
+</body>
+</html>

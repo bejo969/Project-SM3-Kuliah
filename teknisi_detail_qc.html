@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Detail QC</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
+                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
+                <a href="teknisi_qc.html" class="active"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1 id="pageTitle">Detail QC</h1>
+                    <div class="sub"><a href="teknisi_qc.html">&larr; Kembali ke Daftar QC</a></div>
+                </div>
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Teknisi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="content"><p class="muted">Memuat detail QC...</p></div>
+
+            <div class="card" id="qcFormCard" style="display:none;">
+                <h2>Tambah Hasil QC</h2>
+                <form id="qcForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="hasilQc">Hasil</label>
+                            <select id="hasilQc" class="input" required>
+                                <option value="Lulus">Lulus</option>
+                                <option value="Tidak Lulus">Tidak Lulus</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="catatanQc">Catatan</label>
+                            <input type="text" id="catatanQc" class="input" placeholder="Contoh: Semua fungsi sudah diuji dan normal">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Simpan Hasil QC</button>
+                    <div id="qcMsg" class="msg"></div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        const params = new URLSearchParams(window.location.search);
+        const idTiket = params.get('id');
+
+        function renderQc(list) {
+            if (!list || list.length === 0) return emptyState('🔍', 'Belum ada hasil QC untuk tiket ini.');
+            return '<table class="tbl"><thead><tr><th>Tanggal</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody>' +
+                list.map(q => '<tr><td>' + fmtDate(q.tanggal) + '</td><td>' + statusPill(q.hasil) + '</td><td>' + esc(q.catatan || '-') + '</td></tr>').join('') +
+                '</tbody></table>';
+        }
+
+        async function muatQc() {
+            if (!idTiket) {
+                document.getElementById('content').innerHTML = emptyState('⚠️', 'ID tiket tidak ditemukan. Buka halaman ini dari daftar QC.');
+                return;
+            }
+            try {
+                const data = await api('/api/tiket/' + encodeURIComponent(idTiket));
+                const t = data.tiket;
+                document.getElementById('pageTitle').textContent = 'Detail QC — Tiket #' + t.id_tiket;
+                document.getElementById('content').innerHTML =
+                    '<div class="card"><h2>Informasi Tiket</h2><dl class="kv">' +
+                    '<dt>ID Tiket</dt><dd>#' + t.id_tiket + '</dd>' +
+                    '<dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
+                    '<dt>Status</dt><dd>' + statusPill(t.status) + '</dd>' +
+                    '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
+                    '</dl><p style="margin-top:14px;"><a class="btn btn-ghost btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Lihat Detail Tiket</a></p></div>' +
+                    '<div class="card"><h2>Riwayat QC</h2>' + renderQc(data.qc) + '</div>';
+                document.getElementById('qcFormCard').style.display = '';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('content').innerHTML = emptyState('⚠️', 'Gagal memuat detail QC: ' + err.message);
+            }
+        }
+
+        muatQc();
+
+        document.getElementById('qcForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('qcMsg');
+            msg.className = 'msg'; msg.textContent = 'Menyimpan...';
+            try {
+                const data = await api('/api/tiket/' + encodeURIComponent(idTiket) + '/qc', {
+                    method: 'POST',
+                    body: { hasil: document.getElementById('hasilQc').value, catatan: document.getElementById('catatanQc').value.trim() || undefined }
+                });
+                msg.className = 'msg ok'; msg.textContent = data.message || 'Hasil QC berhasil dicatat.';
+                document.getElementById('catatanQc').value = '';
+                muatQc();
+            } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
+        });
+    </script>
+</body>
+</html>

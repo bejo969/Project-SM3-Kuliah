@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Data Pelanggan</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html" class="active"><span class="ico">👥</span>Data Pelanggan</a>
+                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
+                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
+                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
+                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
+                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
+                <div class="sep">Pengaturan</div>
+                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
+                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+            </nav>
+            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <h1>Data Pelanggan</h1>
+                    <p class="sub">Pelanggan yang tercatat dari tiket servis, transaksi, dan konsultasi.</p>
+                </div>
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="card">
+                <h2>Daftar Pelanggan</h2>
+                <p class="muted" style="margin-bottom: 14px;">Catatan: nama lengkap dan email pelanggan tidak tersedia di API saat ini, jadi pelanggan ditampilkan berdasarkan ID akunnya. Daftar ini digabungkan dari tiket servis, transaksi, dan konsultasi yang tercatat.</p>
+                <div id="pelangganWrap">
+                    <p class="muted">Memuat data pelanggan...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        (async () => {
+            try {
+                const [tiketRes, konsultasiRes, transaksiRes] = await Promise.all([
+                    api('/api/tiket'),
+                    api('/api/konsultasi'),
+                    api('/api/transaksi')
+                ]);
+                const map = {};
+                function ensure(id) {
+                    if (!map[id]) map[id] = { id, tiket: 0, transaksi: 0, konsultasi: 0, terakhir: null };
+                    return map[id];
+                }
+                function touch(p, dateStr) {
+                    if (dateStr && (!p.terakhir || dateStr > p.terakhir)) p.terakhir = dateStr;
+                }
+                (tiketRes.tiket || []).forEach(t => { const p = ensure(t.id_user); p.tiket++; touch(p, t.tgl_masuk); });
+                (konsultasiRes.konsultasi || []).forEach(k => { const p = ensure(k.id_user); p.konsultasi++; touch(p, k.tanggal); });
+                (transaksiRes.transaksi || []).forEach(tr => { const p = ensure(tr.id_user); p.transaksi++; touch(p, tr.tanggal); });
+
+                const rows = Object.values(map).sort((a, b) => (b.terakhir || '').localeCompare(a.terakhir || ''));
+                const wrap = document.getElementById('pelangganWrap');
+                if (rows.length === 0) {
+                    wrap.innerHTML = emptyState('👥', 'Belum ada pelanggan yang tercatat.');
+                    return;
+                }
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID Pelanggan</th><th>Pelanggan</th><th class="num">Tiket</th><th class="num">Transaksi</th><th class="num">Konsultasi</th><th>Aktivitas Terakhir</th></tr></thead><tbody>' +
+                    rows.map(p =>
+                        '<tr><td>#' + p.id + '</td><td>Pelanggan #' + p.id + '</td>' +
+                        '<td class="num">' + p.tiket + '</td><td class="num">' + p.transaksi + '</td><td class="num">' + p.konsultasi + '</td>' +
+                        '<td>' + fmtDate(p.terakhir) + '</td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('pelangganWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
+    </script>
+</body>
+</html>

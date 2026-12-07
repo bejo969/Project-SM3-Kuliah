@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Persetujuan Customer</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_persetujuan.html" class="active"><span class="ico">✅</span>Persetujuan Customer</a>
+                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1>Persetujuan Customer</h1>
+                    <div class="sub">Pantau estimasi yang menunggu keputusan customer.</div>
+                </div>
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Teknisi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <p class="muted">Teknisi hanya memantau halaman ini. Persetujuan atau penolakan estimasi dilakukan oleh customer dari akunnya sendiri.</p>
+            </div>
+
+            <div class="card">
+                <h2>Menunggu Persetujuan</h2>
+                <div id="menungguWrap"><p class="muted">Memuat estimasi...</p></div>
+            </div>
+
+            <div class="card">
+                <h2>Sudah Diputuskan</h2>
+                <div id="diputuskanWrap"><p class="muted">Memuat estimasi...</p></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        function barisEstimasi(e, t) {
+            return '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + esc(e.hasil_diagnosis || '-') + '</td><td class="num">' + fmtRp(e.biaya) + '</td><td>' + esc(e.waktu_hari == null ? '-' : e.waktu_hari + ' hari') + '</td><td>' + statusPill(e.status_persetujuan) + '</td>' +
+                '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>';
+        }
+        function tabelEstimasi(list) {
+            if (list.length === 0) return null;
+            return '<table class="tbl"><thead><tr><th>Tiket</th><th>Keluhan</th><th>Diagnosis</th><th class="num">Biaya</th><th>Waktu</th><th>Persetujuan</th><th></th></tr></thead><tbody>' +
+                list.map(x => barisEstimasi(x.estimasi, x.tiket)).join('') + '</tbody></table>';
+        }
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                const tiketList = data.tiket || [];
+                const menunggu = [];
+                const diputuskan = [];
+                for (const t of tiketList) {
+                    try {
+                        const est = await api('/api/tiket/' + t.id_tiket + '/estimasi');
+                        (est.estimasi || []).forEach(e => {
+                            if (e.status_persetujuan === 'Menunggu') menunggu.push({ estimasi: e, tiket: t });
+                            else diputuskan.push({ estimasi: e, tiket: t });
+                        });
+                    } catch (e) { /* tiket tanpa estimasi / tidak bisa diakses: lewati */ }
+                }
+                const tMenunggu = tabelEstimasi(menunggu);
+                document.getElementById('menungguWrap').innerHTML = tMenunggu || emptyState('✅', 'Tidak ada estimasi yang menunggu persetujuan customer.');
+                const tDiputuskan = tabelEstimasi(diputuskan);
+                document.getElementById('diputuskanWrap').innerHTML = tDiputuskan || emptyState('📋', 'Belum ada estimasi yang disetujui atau ditolak.');
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('menungguWrap').innerHTML = emptyState('⚠️', 'Gagal memuat estimasi: ' + err.message);
+                document.getElementById('diputuskanWrap').innerHTML = '';
+            }
+        })();
+    </script>
+</body>
+</html>

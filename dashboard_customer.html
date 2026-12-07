@@ -4,107 +4,120 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ServiQo - Dashboard Customer</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        body { background: #F4F8FD; color: #000; min-height: 100vh; }
-        header { background: #1E4E8C; color: #FFF; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { font-size: 22px; font-weight: 700; }
-        header .user { font-size: 14px; font-weight: 500; }
-        .btn-logout { background: #FFF; color: #1E4E8C; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; margin-left: 16px; }
-        main { padding: 24px 32px; max-width: 1000px; margin: 0 auto; }
-        .card { background: #FFF; border: 1px solid #DDD; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
-        .card h2 { font-size: 18px; margin-bottom: 12px; color: #1E4E8C; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #EEE; }
-        th { color: #1E4E8C; }
-        .muted { color: #666; font-size: 14px; }
-    </style>
+    <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <header>
-        <h1>ServiQo — Dashboard Customer</h1>
-        <div>
-            <span class="user" id="headerUser">Memuat...</span>
-            <button class="btn-logout" id="logoutBtn">Logout</button>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html" class="active"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1>Dashboard Customer</h1>
+                <p class="sub">Ringkasan tiket servis dan transaksi Anda.</p>
+            </div>
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
+                <div class="avatar" id="topbarAvatar">?</div>
+                <div>
+                    <div class="name" id="topbarName">Memuat...</div>
+                    <div class="role" id="topbarRole">Customer</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="stat-grid" style="margin-bottom:20px">
+            <div class="stat"><div class="num" id="statTiketAktif">0</div><div class="lbl">Tiket Aktif</div></div>
+            <div class="stat"><div class="num" id="statTiketSelesai">0</div><div class="lbl">Tiket Selesai</div></div>
+            <div class="stat white"><div class="num" id="statTransaksi">0</div><div class="lbl">Jumlah Transaksi</div></div>
+            <div class="stat white"><div class="num" id="statTotalTransaksi">Rp 0</div><div class="lbl">Total Transaksi</div></div>
         </div>
-    </header>
-    <main>
+
         <div class="card">
             <h2>Profil Saya</h2>
             <p id="profile">Memuat data akun...</p>
         </div>
+
         <div class="card">
-            <h2>Tiket Servis Saya</h2>
+            <div class="row-between">
+                <h2 style="margin-bottom:0">Tiket Servis Saya</h2>
+                <a class="btn btn-primary btn-sm" href="customer_buat_permintaan.html">+ Buat Permintaan Service</a>
+            </div>
+            <div style="height:14px"></div>
             <p class="muted" id="tiketEmpty">Memuat tiket...</p>
-            <table id="tiketTable" style="display:none">
-                <thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th></tr></thead>
+            <table class="tbl" id="tiketTable" style="display:none">
+                <thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead>
                 <tbody id="tiketBody"></tbody>
             </table>
         </div>
+
         <div class="card">
             <h2>Transaksi Saya</h2>
             <p class="muted" id="transaksiEmpty">Memuat transaksi...</p>
-            <table id="transaksiTable" style="display:none">
+            <table class="tbl" id="transaksiTable" style="display:none">
                 <thead><tr><th>ID</th><th>Total</th><th>Status</th><th>Tanggal</th></tr></thead>
                 <tbody id="transaksiBody"></tbody>
             </table>
         </div>
     </main>
-    <script>
-        const API = 'http://localhost:3000';
-        const token = localStorage.getItem('serviqo_token');
-        if (!token) window.location.href = 'login_customer.html';
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
 
-        document.getElementById('logoutBtn').addEventListener('click', () => {
-            localStorage.removeItem('serviqo_token');
-            localStorage.removeItem('serviqo_user');
-            window.location.href = 'login_customer.html';
-        });
-
-        async function api(path) {
-            const res = await fetch(API + path, { headers: { 'Authorization': 'Bearer ' + token } });
-            if (res.status === 401) {
-                localStorage.removeItem('serviqo_token');
-                localStorage.removeItem('serviqo_user');
-                window.location.href = 'login_customer.html';
-                throw new Error('unauthorized');
-            }
-            return res.json();
+    function fillTable(emptyId, tableId, bodyId, rows, rowHtml) {
+        if (!rows || rows.length === 0) {
+            document.getElementById(emptyId).textContent = 'Belum ada data.';
+        } else {
+            document.getElementById(emptyId).style.display = 'none';
+            document.getElementById(tableId).style.display = '';
+            document.getElementById(bodyId).innerHTML = rows.map(rowHtml).join('');
         }
+    }
 
-        function fillTable(emptyId, tableId, bodyId, rows, rowHtml) {
-            if (rows.length === 0) {
-                document.getElementById(emptyId).textContent = 'Belum ada data.';
-            } else {
-                document.getElementById(emptyId).style.display = 'none';
-                document.getElementById(tableId).style.display = '';
-                document.getElementById(bodyId).innerHTML = rows.map(rowHtml).join('');
-            }
+    (async () => {
+        try {
+            const me = await api('/api/auth/me');
+            const u = me.user;
+            document.getElementById('profile').textContent =
+                'Nama: ' + (u.nama || '-') + ' | Email: ' + (u.email || '-') + ' | Username: ' + (u.username || '-') +
+                ' | No. HP: ' + (u.no_hp || '-') + ' | Alamat: ' + (u.alamat || '-');
+
+            const tiket = await api('/api/tiket');
+            const listTiket = tiket.tiket || [];
+            const aktif = listTiket.filter(t => ['Selesai', 'Ditolak', 'Dibatalkan'].indexOf(t.status) === -1);
+            document.getElementById('statTiketAktif').textContent = aktif.length;
+            document.getElementById('statTiketSelesai').textContent = listTiket.filter(t => t.status === 'Selesai').length;
+            fillTable('tiketEmpty', 'tiketTable', 'tiketBody', listTiket, t =>
+                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Lihat</a></td></tr>');
+
+            const transaksi = await api('/api/transaksi');
+            const listTrx = transaksi.transaksi || [];
+            document.getElementById('statTransaksi').textContent = listTrx.length;
+            document.getElementById('statTotalTransaksi').textContent = fmtRp(listTrx.reduce((s, t) => s + Number(t.total || 0), 0));
+            fillTable('transaksiEmpty', 'transaksiTable', 'transaksiBody', listTrx, t =>
+                '<tr><td>#' + t.id_transaksi + '</td><td class="num">' + fmtRp(t.total) + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tanggal) + '</td></tr>');
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            document.getElementById('profile').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
         }
-
-        (async () => {
-            try {
-                const me = await api('/api/auth/me');
-                const u = me.user;
-                document.getElementById('headerUser').textContent = u.nama + ' (Customer)';
-                document.getElementById('profile').textContent =
-                    'Nama: ' + u.nama + ' | Email: ' + u.email + ' | Username: ' + (u.username || '-') +
-                    ' | No. HP: ' + (u.no_hp || '-') + ' | Alamat: ' + (u.alamat || '-');
-
-                const tiket = await api('/api/tiket');
-                fillTable('tiketEmpty', 'tiketTable', 'tiketBody', tiket.tiket, t =>
-                    '<tr><td>#' + t.id_tiket + '</td><td>' + (t.keluhan || '-') + '</td><td>' + t.status + '</td><td>' + (t.tgl_masuk || '-').slice(0, 10) + '</td></tr>');
-
-                const transaksi = await api('/api/transaksi');
-                fillTable('transaksiEmpty', 'transaksiTable', 'transaksiBody', transaksi.transaksi, t =>
-                    '<tr><td>#' + t.id_transaksi + '</td><td>Rp ' + Number(t.total).toLocaleString('id-ID') + '</td><td>' + t.status + '</td><td>' + (t.tanggal || '-').slice(0, 10) + '</td></tr>');
-            } catch (err) {
-                if (err.message !== 'unauthorized') {
-                    document.getElementById('profile').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
-                }
-            }
-        })();
-    </script>
+    })();
+</script>
 </body>
 </html>

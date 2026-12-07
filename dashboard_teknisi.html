@@ -4,90 +4,93 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ServiQo - Dashboard Teknisi</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        body { background: #F4F8FD; color: #000; min-height: 100vh; }
-        header { background: #1E4E8C; color: #FFF; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { font-size: 22px; font-weight: 700; }
-        header .user { font-size: 14px; font-weight: 500; }
-        .btn-logout { background: #FFF; color: #1E4E8C; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; margin-left: 16px; }
-        main { padding: 24px 32px; max-width: 1000px; margin: 0 auto; }
-        .card { background: #FFF; border: 1px solid #DDD; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
-        .card h2 { font-size: 18px; margin-bottom: 12px; color: #1E4E8C; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #EEE; }
-        th { color: #1E4E8C; }
-        .muted { color: #666; font-size: 14px; }
-    </style>
+    <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <header>
-        <h1>ServiQo — Dashboard Teknisi</h1>
-        <div>
-            <span class="user" id="headerUser">Memuat...</span>
-            <button class="btn-logout" id="logoutBtn">Logout</button>
-        </div>
-    </header>
-    <main>
-        <div class="card">
-            <h2>Profil Teknisi</h2>
-            <p id="profile">Memuat data akun...</p>
-        </div>
-        <div class="card">
-            <h2>Tugas Servis Saya</h2>
-            <p class="muted" id="tiketEmpty">Memuat tiket...</p>
-            <table id="tiketTable" style="display:none">
-                <thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th></tr></thead>
-                <tbody id="tiketBody"></tbody>
-            </table>
-        </div>
-    </main>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html" class="active"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
+                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1>Dashboard Teknisi</h1>
+                    <div class="sub">Ringkasan tugas servis yang ditugaskan kepada Anda.</div>
+                </div>
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Teknisi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Profil Teknisi</h2>
+                <p id="profile">Memuat data akun...</p>
+            </div>
+
+            <div class="stat-grid" style="margin-bottom:20px;">
+                <div class="stat"><div class="num" id="statAktif">-</div><div class="lbl">Tugas Aktif</div></div>
+                <div class="stat white"><div class="num" id="statMenunggu">-</div><div class="lbl">Menunggu Persetujuan</div></div>
+                <div class="stat white"><div class="num" id="statSelesai">-</div><div class="lbl">Selesai</div></div>
+            </div>
+
+            <div class="card">
+                <div class="row-between">
+                    <h2 style="margin-bottom:0;">Tugas Servis Saya</h2>
+                    <a class="btn btn-primary btn-sm" href="teknisi_tugas.html">Lihat Semua Tugas</a>
+                </div>
+                <div id="tiketWrap" style="margin-top:14px;"><p class="muted">Memuat tiket...</p></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
     <script>
-        const API = 'http://localhost:3000';
-        const token = localStorage.getItem('serviqo_token');
-        if (!token) window.location.href = 'login_teknisi.html';
-
-        document.getElementById('logoutBtn').addEventListener('click', () => {
-            localStorage.removeItem('serviqo_token');
-            localStorage.removeItem('serviqo_user');
-            window.location.href = 'login_teknisi.html';
-        });
-
-        async function api(path) {
-            const res = await fetch(API + path, { headers: { 'Authorization': 'Bearer ' + token } });
-            if (res.status === 401) {
-                localStorage.removeItem('serviqo_token');
-                localStorage.removeItem('serviqo_user');
-                window.location.href = 'login_teknisi.html';
-                throw new Error('unauthorized');
-            }
-            return res.json();
-        }
+        requireAuth('login_teknisi.html');
 
         (async () => {
             try {
-                const me = await api('/api/auth/me');
-                const u = me.user;
-                document.getElementById('headerUser').textContent = u.nama + ' (Teknisi)';
+                const me = await fillTopbar('login_teknisi.html', 'Teknisi');
+                const u = me;
                 document.getElementById('profile').textContent =
                     'Nama: ' + u.nama + ' | Email: ' + (u.email || '-') + ' | Username: ' + (u.username || '-') +
                     ' | No. HP: ' + (u.no_hp || '-') + ' | Keahlian: ' + (u.keahlian || '-');
 
                 const tiket = await api('/api/tiket');
-                if (tiket.tiket.length === 0) {
-                    document.getElementById('tiketEmpty').textContent = 'Belum ada tiket yang di-assign ke Anda.';
+                const rows = tiket.tiket || [];
+                document.getElementById('statAktif').textContent = rows.filter(t => !['Selesai', 'Dibatalkan'].includes(t.status)).length;
+                document.getElementById('statMenunggu').textContent = rows.filter(t => t.status === 'Menunggu Persetujuan').length;
+                document.getElementById('statSelesai').textContent = rows.filter(t => t.status === 'Selesai').length;
+
+                const wrap = document.getElementById('tiketWrap');
+                if (rows.length === 0) {
+                    wrap.innerHTML = emptyState('🔧', 'Belum ada tiket yang di-assign ke Anda.');
                 } else {
-                    document.getElementById('tiketEmpty').style.display = 'none';
-                    document.getElementById('tiketTable').style.display = '';
-                    document.getElementById('tiketBody').innerHTML = tiket.tiket.map(t =>
-                        '<tr><td>#' + t.id_tiket + '</td><td>' + (t.keluhan || '-') + '</td><td>' + t.status + '</td><td>' + (t.tgl_masuk || '-').slice(0, 10) + '</td></tr>'
-                    ).join('');
+                    wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
+                        rows.map(t =>
+                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                            '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
+                        ).join('') + '</tbody></table>';
                 }
             } catch (err) {
-                if (err.message !== 'unauthorized') {
-                    document.getElementById('profile').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
-                }
+                if (err.message === 'unauthorized') return; // sudah dialihkan fillTopbar
+                document.getElementById('profile').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
+                document.getElementById('tiketWrap').innerHTML = emptyState('⚠️', 'Tidak bisa memuat tiket. Pastikan server jalan di localhost:3000.');
             }
         })();
     </script>

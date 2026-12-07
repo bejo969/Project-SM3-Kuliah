@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Chat</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+    <style>
+        .chat-input-row { display: flex; gap: 10px; margin-top: 14px; }
+        .chat-input-row .input { flex: 1; }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html" class="active"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1>Chat</h1>
+                <p class="sub">Tanyakan seputar servis perangkatmu kepada tim ServiQo.</p>
+            </div>
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
+                <div class="avatar" id="topbarAvatar">?</div>
+                <div>
+                    <div class="name" id="topbarName">Memuat...</div>
+                    <div class="role" id="topbarRole">Customer</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="card">
+            <h2>Chat dengan ServiQo</h2>
+            <p class="muted" style="margin-bottom:14px">Chat demo &mdash; belum tersambung ke backend. Balasan di bawah ini otomatis dari halaman ini saja.</p>
+            <div class="chat-box" id="chatBox">
+                <div class="bubble them">Halo! Ada yang bisa kami bantu seputar servis perangkatmu?<span class="time">ServiQo</span></div>
+            </div>
+            <form id="chatForm" class="chat-input-row">
+                <input class="input" id="chatInput" type="text" placeholder="Tulis pesanmu di sini..." autocomplete="off" required>
+                <button class="btn btn-primary" type="submit">Kirim</button>
+            </form>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    // Balasan otomatis lokal (TANPA fetch ke backend — chat belum ada endpointnya).
+    function autoReply(text) {
+        const t = text.toLowerCase();
+        if (t.indexOf('harga') !== -1 || t.indexOf('biaya') !== -1 || t.indexOf('estimasi') !== -1) {
+            return 'Estimasi biaya dibuat oleh teknisi setelah perangkat diperiksa. Kamu bisa melihat dan menyetujui atau menolaknya di halaman Detail Tiket.';
+        }
+        if (t.indexOf('status') !== -1 || t.indexOf('progres') !== -1 || t.indexOf('kapan selesai') !== -1) {
+            return 'Kamu bisa memantau status tiketmu di halaman Tiket Saya. Setiap perubahan status juga muncul di halaman Notifikasi.';
+        }
+        if (t.indexOf('bayar') !== -1 || t.indexOf('pembayaran') !== -1) {
+            return 'Pembayaran servis bisa dilakukan dari halaman Detail Tiket, sedangkan rincian semua pembayaran ada di halaman Rincian Pembayaran.';
+        }
+        if (t.indexOf('jam') !== -1 || t.indexOf('buka') !== -1 || t.indexOf('lokasi') !== -1 || t.indexOf('alamat') !== -1) {
+            return 'Untuk jam operasional dan lokasi service center, silakan hubungi kami di support@serviqo.com.';
+        }
+        if (t.indexOf('terima kasih') !== -1 || t.indexOf('makasih') !== -1) {
+            return 'Sama-sama! Senang bisa membantu.';
+        }
+        if (t.indexOf('halo') !== -1 || t.indexOf('hai') !== -1 || t.indexOf('pagi') !== -1 || t.indexOf('siang') !== -1 || t.indexOf('sore') !== -1) {
+            return 'Halo! Silakan ceritakan kendala perangkatmu, atau tanyakan status tiket, estimasi biaya, dan pembayaran.';
+        }
+        return 'Baik, pesanmu sudah kami terima. Untuk pertanyaan seputar tiket, estimasi, atau pembayaran, kamu juga bisa melihatnya langsung di menu Tiket Saya dan Rincian Pembayaran. Ada lagi yang bisa dibantu?';
+    }
+
+    function addBubble(text, who) {
+        const box = document.getElementById('chatBox');
+        const div = document.createElement('div');
+        div.className = 'bubble ' + who;
+        const now = new Date();
+        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        div.textContent = text;
+        const span = document.createElement('span');
+        span.className = 'time';
+        span.textContent = who === 'me' ? ('Kamu · ' + time) : ('ServiQo · ' + time);
+        div.appendChild(span);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        addBubble(text, 'me');
+        input.value = '';
+        setTimeout(function () { addBubble(autoReply(text), 'them'); }, 700);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Data Teknisi</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
+                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
+                <a href="admin_data_teknisi.html" class="active"><span class="ico">🔧</span>Data Teknisi</a>
+                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
+                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
+                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
+                <div class="sep">Pengaturan</div>
+                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
+                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+            </nav>
+            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <h1>Data Teknisi</h1>
+                    <p class="sub">Teknisi yang pernah ditugaskan menangani tiket servis.</p>
+                </div>
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="card">
+                <h2>Daftar Teknisi</h2>
+                <p class="muted" style="margin-bottom: 14px;">Catatan: nama teknisi tidak tersedia di API saat ini, jadi teknisi ditampilkan berdasarkan ID-nya. Daftar ini diturunkan dari tiket servis yang sudah ditugaskan.</p>
+                <div id="teknisiWrap">
+                    <p class="muted">Memuat data teknisi...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                const map = {};
+                (data.tiket || []).forEach(t => {
+                    if (!t.id_teknisi) return;
+                    if (!map[t.id_teknisi]) map[t.id_teknisi] = { id: t.id_teknisi, total: 0, selesai: 0, aktif: 0 };
+                    const p = map[t.id_teknisi];
+                    p.total++;
+                    if (t.status === 'Selesai') p.selesai++;
+                    else if (t.status !== 'Dibatalkan') p.aktif++;
+                });
+                const rows = Object.values(map).sort((a, b) => b.total - a.total);
+                const wrap = document.getElementById('teknisiWrap');
+                if (rows.length === 0) {
+                    wrap.innerHTML = emptyState('🔧', 'Belum ada teknisi yang ditugaskan pada tiket mana pun.');
+                    return;
+                }
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID Teknisi</th><th>Teknisi</th><th class="num">Tiket Ditugaskan</th><th class="num">Selesai</th><th class="num">Aktif</th></tr></thead><tbody>' +
+                    rows.map(p =>
+                        '<tr><td>#' + p.id + '</td><td>Teknisi #' + p.id + '</td>' +
+                        '<td class="num">' + p.total + '</td><td class="num">' + p.selesai + '</td><td class="num">' + p.aktif + '</td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('teknisiWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
+    </script>
+</body>
+</html>

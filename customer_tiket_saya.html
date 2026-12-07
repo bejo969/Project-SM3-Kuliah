@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Tiket Saya</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html" class="active"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1>Tiket Saya</h1>
+                <p class="sub">Semua tiket servis yang pernah kamu ajukan.</p>
+            </div>
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
+                <div class="avatar" id="topbarAvatar">?</div>
+                <div>
+                    <div class="name" id="topbarName">Memuat...</div>
+                    <div class="role" id="topbarRole">Customer</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="row-between">
+                <h2 style="margin-bottom:0">Daftar Tiket</h2>
+                <div style="display:flex;gap:10px;align-items:center">
+                    <label for="filterStatus" class="muted">Status:</label>
+                    <select class="input" id="filterStatus" style="width:auto">
+                        <option value="">Semua</option>
+                        <option>Dibuat</option>
+                        <option>Menunggu Persetujuan</option>
+                        <option>Disetujui</option>
+                        <option>Dalam Perbaikan</option>
+                        <option>Menunggu Suku Cadang</option>
+                        <option>Menunggu QC</option>
+                        <option>Selesai</option>
+                        <option>Ditolak</option>
+                        <option>Dibatalkan</option>
+                    </select>
+                    <a class="btn btn-primary btn-sm" href="customer_buat_permintaan.html">+ Tiket Baru</a>
+                </div>
+            </div>
+            <div style="height:14px"></div>
+            <div id="tiketWrap"><p class="muted">Memuat tiket...</p></div>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    async function loadTiket() {
+        const wrap = document.getElementById('tiketWrap');
+        const status = document.getElementById('filterStatus').value;
+        wrap.innerHTML = '<p class="muted">Memuat tiket...</p>';
+        try {
+            const data = await api('/api/tiket' + (status ? '?status=' + encodeURIComponent(status) : ''));
+            const list = data.tiket || [];
+            if (list.length === 0) {
+                wrap.innerHTML = emptyState('&#128736;', 'Belum ada data.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
+                list.map(t =>
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                    '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Lihat</a></td></tr>').join('') +
+                '</tbody></table>';
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            wrap.innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat tiket.') + '</p>';
+        }
+    }
+
+    document.getElementById('filterStatus').addEventListener('change', loadTiket);
+    loadTiket();
+</script>
+</body>
+</html>

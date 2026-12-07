@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Tugas Servis</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html" class="active"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
+                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1>Tugas Servis</h1>
+                    <div class="sub">Tiket servis yang ditugaskan kepada Anda.</div>
+                </div>
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Teknisi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="row-between">
+                    <h2 style="margin-bottom:0;">Daftar Tugas</h2>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <label for="filterStatus" class="muted">Status:</label>
+                        <select id="filterStatus" class="input" style="width:auto;min-width:200px;">
+                            <option value="">Semua Status</option>
+                            <option>Dibuat</option>
+                            <option>Ditugaskan</option>
+                            <option>Menunggu Persetujuan</option>
+                            <option>Disetujui</option>
+                            <option>Ditolak</option>
+                            <option>Dalam Perbaikan</option>
+                            <option>Menunggu QC</option>
+                            <option>Selesai</option>
+                            <option>Dibatalkan</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="tiketWrap" style="margin-top:14px;"><p class="muted">Memuat tiket...</p></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        let semuaTiket = [];
+
+        function renderTiket() {
+            const f = document.getElementById('filterStatus').value;
+            const rows = f ? semuaTiket.filter(t => t.status === f) : semuaTiket;
+            const wrap = document.getElementById('tiketWrap');
+            if (rows.length === 0) {
+                wrap.innerHTML = emptyState('🔧', f ? 'Tidak ada tugas dengan status "' + f + '".' : 'Belum ada tiket yang di-assign ke Anda.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
+                rows.map(t =>
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                    '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('filterStatus').addEventListener('change', renderTiket);
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                semuaTiket = data.tiket || [];
+                renderTiket();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('tiketWrap').innerHTML = emptyState('⚠️', 'Gagal memuat tugas: ' + err.message);
+            }
+        })();
+    </script>
+</body>
+</html>

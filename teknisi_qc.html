@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Daftar QC</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
+                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
+                <a href="teknisi_qc.html" class="active"><span class="ico">🔍</span>Daftar QC</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1>Daftar QC</h1>
+                    <div class="sub">Hasil quality control dari tiket yang Anda kerjakan.</div>
+                </div>
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Teknisi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Hasil Quality Control</h2>
+                <div id="qcWrap"><p class="muted">Memuat hasil QC...</p></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                const tiketList = data.tiket || [];
+                const semuaQc = [];
+                for (const t of tiketList) {
+                    try {
+                        const qc = await api('/api/tiket/' + t.id_tiket + '/qc');
+                        (qc.qc || []).forEach(q => semuaQc.push({ qc: q, tiket: t }));
+                    } catch (e) { /* tiket tanpa QC / tidak bisa diakses: lewati */ }
+                }
+                const wrap = document.getElementById('qcWrap');
+                if (semuaQc.length === 0) {
+                    wrap.innerHTML = emptyState('🔍', 'Belum ada hasil QC untuk tiket Anda.');
+                    return;
+                }
+                semuaQc.sort((a, b) => String(b.qc.tanggal || '').localeCompare(String(a.qc.tanggal || '')));
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Tiket</th><th>Keluhan</th><th>Tanggal</th><th>Hasil</th><th>Catatan</th><th></th></tr></thead><tbody>' +
+                    semuaQc.map(x =>
+                        '<tr><td>#' + x.tiket.id_tiket + '</td><td>' + esc(x.tiket.keluhan || '-') + '</td><td>' + fmtDate(x.qc.tanggal) + '</td><td>' + statusPill(x.qc.hasil) + '</td><td>' + esc(x.qc.catatan || '-') + '</td>' +
+                        '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_qc.html?id=' + x.tiket.id_tiket + '">Detail</a></td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('qcWrap').innerHTML = emptyState('⚠️', 'Gagal memuat QC: ' + err.message);
+            }
+        })();
+    </script>
+</body>
+</html>

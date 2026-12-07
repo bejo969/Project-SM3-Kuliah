@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Notifikasi</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+    <style>
+        .notif-item { display: flex; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--line); }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-ico { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; background: var(--sky-soft); display: grid; place-items: center; font-size: 18px; }
+        .notif-item .t { font-weight: 600; font-size: 14px; line-height: 1.5; }
+        .notif-item .d { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .setting-row:last-child { border-bottom: none; }
+        .setting-row .t { font-weight: 600; font-size: 14px; }
+        .setting-row .d { color: var(--muted); font-size: 12.5px; }
+        .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; inset: 0; background: #C9D6E3; border-radius: 999px; transition: .2s; cursor: pointer; }
+        .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #FFF; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+        .switch input:checked + .slider { background: var(--navy); }
+        .switch input:checked + .slider:before { transform: translateX(20px); }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html" class="active"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1>Notifikasi</h1>
+                <p class="sub">Pembaruan terbaru seputar tiket servismu.</p>
+            </div>
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
+                <div class="avatar" id="topbarAvatar">?</div>
+                <div>
+                    <div class="name" id="topbarName">Memuat...</div>
+                    <div class="role" id="topbarRole">Customer</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="card">
+            <h2>Daftar Notifikasi</h2>
+            <div id="notifWrap"><p class="muted">Memuat notifikasi...</p></div>
+        </div>
+
+        <div class="card">
+            <h2>Pengaturan Notifikasi</h2>
+            <div class="setting-row">
+                <div><div class="t">Semua notifikasi</div><div class="d">Aktifkan atau matikan semua pemberitahuan.</div></div>
+                <label class="switch"><input type="checkbox" id="setSemua"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="t">Pembaruan tiket</div><div class="d">Perubahan status, estimasi, dan QC tiketmu.</div></div>
+                <label class="switch"><input type="checkbox" id="setTiket"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="t">Pembayaran</div><div class="d">Pembayaran servis dan produk yang tercatat atau terverifikasi.</div></div>
+                <label class="switch"><input type="checkbox" id="setPembayaran"><span class="slider"></span></label>
+            </div>
+            <p class="muted" style="margin-top:12px">Pengaturan ini hanya tersimpan lokal di perangkat ini (localStorage) dan belum tersambung ke backend.</p>
+            <p class="msg ok" id="setMessage" role="status" aria-live="polite"></p>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    // Pengaturan notifikasi disimpan di localStorage saja.
+    const SETTINGS_KEY = 'serviqo_notif_settings';
+    function loadSettings() {
+        try {
+            const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+            return { semua: s.semua !== false, tiket: s.tiket !== false, pembayaran: s.pembayaran !== false };
+        } catch (e) {
+            return { semua: true, tiket: true, pembayaran: true };
+        }
+    }
+    function saveSettings() {
+        const s = {
+            semua: document.getElementById('setSemua').checked,
+            tiket: document.getElementById('setTiket').checked,
+            pembayaran: document.getElementById('setPembayaran').checked
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+        document.getElementById('setMessage').textContent = 'Pengaturan tersimpan di perangkat ini.';
+    }
+    const settings = loadSettings();
+    document.getElementById('setSemua').checked = settings.semua;
+    document.getElementById('setTiket').checked = settings.tiket;
+    document.getElementById('setPembayaran').checked = settings.pembayaran;
+    ['setSemua', 'setTiket', 'setPembayaran'].forEach(id => {
+        document.getElementById(id).addEventListener('change', saveSettings);
+    });
+
+    (async () => {
+        const wrap = document.getElementById('notifWrap');
+        try {
+            const data = await api('/api/notifikasi');
+            const list = data.notifikasi || [];
+            if (list.length === 0) {
+                wrap.innerHTML = emptyState('&#128276;', 'Belum ada data.');
+                return;
+            }
+            wrap.innerHTML = list.map(n =>
+                '<div class="notif-item"><div class="notif-ico">&#128276;</div><div>' +
+                '<div class="t">' + esc(n.pesan || '-') + '</div>' +
+                '<div class="d">Tiket #' + n.id_tiket + ' &middot; ' + fmtDate(n.tanggal) + '</div>' +
+                '</div></div>').join('');
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            wrap.innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat notifikasi.') + '</p>';
+        }
+    })();
+</script>
+</body>
+</html>

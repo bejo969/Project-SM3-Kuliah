@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Detail Tiket</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html" class="active"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1 id="pageTitle">Detail Tiket</h1>
+                <p class="sub"><a href="customer_tiket_saya.html">&larr; Kembali ke Tiket Saya</a></p>
+            </div>
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
+                <div class="avatar" id="topbarAvatar">?</div>
+                <div>
+                    <div class="name" id="topbarName">Memuat...</div>
+                    <div class="role" id="topbarRole">Customer</div>
+                </div>
+            </div>
+        </header>
+
+        <div id="content"><p class="muted">Memuat detail tiket...</p></div>
+        <p class="msg" id="message" role="status" aria-live="polite"></p>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    const params = new URLSearchParams(window.location.search);
+    const tiketId = params.get('id');
+
+    function showMsg(text, ok) {
+        const m = document.getElementById('message');
+        m.textContent = text;
+        m.className = 'msg ' + (ok ? 'ok' : 'error');
+    }
+
+    async function loadDetail() {
+        const box = document.getElementById('content');
+        if (!tiketId) { box.innerHTML = emptyState('&#128736;', 'ID tiket tidak ditemukan.'); return; }
+        try {
+            const d = await api('/api/tiket/' + encodeURIComponent(tiketId));
+            const t = d.tiket;
+            document.getElementById('pageTitle').textContent = 'Detail Tiket #' + t.id_tiket;
+            const p = d.perangkat || {};
+            const perangkatTxt = [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || '-';
+            const estimasi = d.estimasi || [];
+            const detail = d.detail_perbaikan || [];
+            const qc = d.qc || [];
+            const riwayat = d.riwayat_status || [];
+            const bayar = d.pembayaran || [];
+            const totalDetail = detail.reduce((s, x) => s + Number(x.subtotal || 0), 0);
+
+            let html = '<div class="card"><h2>Informasi Tiket</h2><dl class="kv">' +
+                '<dt>ID Tiket</dt><dd>#' + t.id_tiket + '</dd>' +
+                '<dt>Status</dt><dd>' + statusPill(t.status) + '</dd>' +
+                '<dt>Perangkat</dt><dd>' + esc(perangkatTxt) + (p.no_seri ? ' (' + esc(p.no_seri) + ')' : '') + '</dd>' +
+                '<dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
+                '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
+                '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd>' +
+                '</dl></div>';
+
+            // Estimasi
+            html += '<div class="card"><h2>Estimasi Biaya</h2>';
+            if (estimasi.length === 0) {
+                html += emptyState('&#128202;', 'Belum ada estimasi untuk tiket ini.');
+            } else {
+                html += estimasi.map(e => {
+                    let aksi = '';
+                    if (e.status_persetujuan === 'Menunggu') {
+                        aksi = '<div style="margin-top:12px;display:flex;gap:10px">' +
+                            '<button class="btn btn-primary btn-sm" data-estimasi="' + e.id_estimasi + '" data-persetujuan="Disetujui">Setujui</button>' +
+                            '<button class="btn btn-danger btn-sm" data-estimasi="' + e.id_estimasi + '" data-persetujuan="Ditolak">Tolak</button></div>';
+                    }
+                    return '<dl class="kv">' +
+                        '<dt>Diagnosis</dt><dd>' + esc(e.hasil_diagnosis || '-') + '</dd>' +
+                        '<dt>Biaya Estimasi</dt><dd>' + fmtRp(e.biaya) + '</dd>' +
+                        '<dt>Perkiraan Waktu</dt><dd>' + (e.waktu_hari != null ? esc(e.waktu_hari) + ' hari' : '-') + '</dd>' +
+                        '<dt>Persetujuan</dt><dd>' + statusPill(e.status_persetujuan) + '</dd></dl>' + aksi;
+                }).join('<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">');
+            }
+            html += '</div>';
+
+            // Detail perbaikan
+            html += '<div class="card"><h2>Detail Perbaikan</h2>';
+            if (detail.length === 0) {
+                html += emptyState('&#128736;', 'Belum ada detail perbaikan.');
+            } else {
+                html += '<table class="tbl"><thead><tr><th>Suku Cadang</th><th>Jumlah</th><th class="num">Subtotal</th></tr></thead><tbody>' +
+                    detail.map(x => '<tr><td>' + esc(x.nama_suku_cadang || ('#' + x.id_suku_cadang)) + '</td><td>' + esc(x.jumlah) + '</td><td class="num">' + fmtRp(x.subtotal) + '</td></tr>').join('') +
+                    '</tbody></table><p style="margin-top:10px;text-align:right"><strong>Total: ' + fmtRp(totalDetail) + '</strong></p>';
+            }
+            html += '</div>';
+
+            // QC
+            html += '<div class="card"><h2>Quality Control</h2>';
+            if (qc.length === 0) {
+                html += emptyState('&#9989;', 'Belum ada hasil quality control.');
+            } else {
+                html += '<table class="tbl"><thead><tr><th>Tanggal</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody>' +
+                    qc.map(q => '<tr><td>' + fmtDate(q.tanggal) + '</td><td>' + statusPill(q.hasil === 'Lulus' ? 'Lulus' : 'Tidak Lulus') + '</td><td>' + esc(q.catatan || '-') + '</td></tr>').join('') +
+                    '</tbody></table>';
+            }
+            html += '</div>';
+
+            // Pembayaran servis
+            html += '<div class="card"><h2>Pembayaran Servis</h2>';
+            if (bayar.length === 0) {
+                html += emptyState('&#128179;', 'Belum ada pembayaran servis.');
+            } else {
+                html += '<table class="tbl"><thead><tr><th>Tanggal</th><th>Metode</th><th class="num">Jumlah</th><th>Status</th></tr></thead><tbody>' +
+                    bayar.map(b => '<tr><td>' + fmtDate(b.tanggal) + '</td><td>' + esc(b.metode) + '</td><td class="num">' + fmtRp(b.jumlah) + '</td><td>' + statusPill(b.status) + '</td></tr>').join('') +
+                    '</tbody></table>';
+            }
+            html += '<h3>Bayar Servis</h3><form id="bayarForm"><div class="form-grid">' +
+                '<div class="field"><label for="metode">Metode Pembayaran</label><select class="input" id="metode" required>' +
+                '<option value="">-- Pilih metode --</option><option>Transfer Bank</option><option>E-Wallet</option><option>QRIS</option><option>Tunai</option></select></div>' +
+                '<div class="field"><label for="jumlah">Jumlah (Rp)</label><input class="input" id="jumlah" type="number" min="1" step="1" placeholder="Contoh: 250000" required></div>' +
+                '</div><button class="btn btn-primary" type="submit">Kirim Pembayaran</button></form></div>';
+
+            // Timeline riwayat
+            html += '<div class="card"><h2>Riwayat Status</h2>';
+            if (riwayat.length === 0) {
+                html += emptyState('&#128336;', 'Belum ada riwayat status.');
+            } else {
+                html += '<ul class="timeline">' + riwayat.map(r =>
+                    '<li><div class="t">' + esc(r.status) + '</div><div class="d">' + fmtDate(r.tanggal) + (r.keterangan ? ' &mdash; ' + esc(r.keterangan) : '') + '</div></li>').join('') + '</ul>';
+            }
+            html += '</div>';
+
+            box.innerHTML = html;
+
+            document.querySelectorAll('[data-estimasi]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        const res = await api('/api/estimasi/' + btn.dataset.estimasi + '/setuju', {
+                            method: 'PATCH', body: { persetujuan: btn.dataset.persetujuan }
+                        });
+                        showMsg(res.message || 'Persetujuan tersimpan.', true);
+                        await loadDetail();
+                    } catch (err) {
+                        showMsg(err.message || 'Gagal menyimpan persetujuan.');
+                    }
+                });
+            });
+
+            const bayarForm = document.getElementById('bayarForm');
+            if (bayarForm) bayarForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const metode = document.getElementById('metode').value;
+                const jumlah = Number(document.getElementById('jumlah').value);
+                try {
+                    const res = await api('/api/tiket/' + encodeURIComponent(tiketId) + '/bayar', {
+                        method: 'POST', body: { metode, jumlah }
+                    });
+                    showMsg(res.message || 'Pembayaran berhasil dicatat.', true);
+                    await loadDetail();
+                } catch (err) {
+                    showMsg(err.message || 'Gagal mencatat pembayaran.');
+                }
+            });
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            box.innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat detail tiket.') + '</p>';
+        }
+    }
+
+    loadDetail();
+</script>
+</body>
+</html>

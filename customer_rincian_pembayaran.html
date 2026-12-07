@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Rincian Pembayaran</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html" class="active"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1>Rincian Pembayaran</h1>
+                <p class="sub">Pembayaran servis dan pembayaran produk Anda.</p>
+            </div>
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
+                <div class="avatar" id="topbarAvatar">?</div>
+                <div>
+                    <div class="name" id="topbarName">Memuat...</div>
+                    <div class="role" id="topbarRole">Customer</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="stat-grid" style="margin-bottom:20px">
+            <div class="stat"><div class="num" id="statTotalBayar">Rp 0</div><div class="lbl">Total Dibayar (Tercatat)</div></div>
+            <div class="stat white"><div class="num" id="statBayarServis">Rp 0</div><div class="lbl">Pembayaran Servis</div></div>
+            <div class="stat white"><div class="num" id="statBayarProduk">Rp 0</div><div class="lbl">Pembayaran Produk</div></div>
+        </div>
+
+        <div class="card">
+            <h2>Pembayaran Servis</h2>
+            <div id="bayarServisWrap"><p class="muted">Memuat pembayaran servis...</p></div>
+        </div>
+
+        <div class="card">
+            <h2>Pembayaran Produk</h2>
+            <div id="bayarProdukWrap"><p class="muted">Memuat pembayaran produk...</p></div>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    function renderTable(wrapId, rows, rowHtml, emptyText) {
+        const wrap = document.getElementById(wrapId);
+        if (!rows || rows.length === 0) { wrap.innerHTML = emptyState('&#128179;', emptyText); return; }
+        wrap.innerHTML = '<table class="tbl"><thead><tr><th>Referensi</th><th>Tanggal</th><th>Metode</th><th class="num">Jumlah</th><th>Status</th></tr></thead><tbody>' +
+            rows.map(rowHtml).join('') + '</tbody></table>';
+    }
+
+    (async () => {
+        try {
+            // Pembayaran servis: untuk tiap tiket, ambil GET /api/tiket/:id/bayar
+            const tiketData = await api('/api/tiket');
+            const tiketList = tiketData.tiket || [];
+            const servisRows = [];
+            await Promise.all(tiketList.map(async (t) => {
+                try {
+                    const d = await api('/api/tiket/' + t.id_tiket + '/bayar');
+                    (d.pembayaran || []).forEach(b => servisRows.push({ tiket: t.id_tiket, ...b }));
+                } catch (e) { /* tiket tanpa pembayaran / gagal dibaca dilewati */ }
+            }));
+            servisRows.sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+            const totalServis = servisRows.reduce((s, b) => s + Number(b.jumlah || 0), 0);
+            renderTable('bayarServisWrap', servisRows,
+                b => '<tr><td>Tiket #' + b.tiket + '</td><td>' + fmtDate(b.tanggal) + '</td><td>' + esc(b.metode) + '</td><td class="num">' + fmtRp(b.jumlah) + '</td><td>' + statusPill(b.status) + '</td></tr>',
+                'Belum ada pembayaran servis.');
+
+            // Pembayaran produk: untuk tiap transaksi, ambil GET /api/transaksi/:id -> pembayaran
+            const trxData = await api('/api/transaksi');
+            const trxList = trxData.transaksi || [];
+            const produkRows = [];
+            await Promise.all(trxList.map(async (t) => {
+                try {
+                    const d = await api('/api/transaksi/' + t.id_transaksi);
+                    (d.pembayaran || []).forEach(b => produkRows.push({ transaksi: t.id_transaksi, ...b }));
+                } catch (e) { /* dilewati */ }
+            }));
+            produkRows.sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+            const totalProduk = produkRows.reduce((s, b) => s + Number(b.jumlah || 0), 0);
+            renderTable('bayarProdukWrap', produkRows,
+                b => '<tr><td>Transaksi #' + b.transaksi + '</td><td>' + fmtDate(b.tanggal) + '</td><td>' + esc(b.metode) + '</td><td class="num">' + fmtRp(b.jumlah) + '</td><td>' + statusPill(b.status_verifikasi) + '</td></tr>',
+                'Belum ada pembayaran produk.');
+
+            document.getElementById('statBayarServis').textContent = fmtRp(totalServis);
+            document.getElementById('statBayarProduk').textContent = fmtRp(totalProduk);
+            document.getElementById('statTotalBayar').textContent = fmtRp(totalServis + totalProduk);
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            document.getElementById('bayarServisWrap').innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat pembayaran.') + '</p>';
+            document.getElementById('bayarProdukWrap').innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat pembayaran.') + '</p>';
+        }
+    })();
+</script>
+</body>
+</html>

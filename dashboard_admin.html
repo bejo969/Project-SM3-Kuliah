@@ -4,110 +4,96 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ServiQo - Dashboard Admin</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        body { background: #F4F8FD; color: #000; min-height: 100vh; }
-        header { background: #1E4E8C; color: #FFF; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { font-size: 22px; font-weight: 700; }
-        header .user { font-size: 14px; font-weight: 500; }
-        .btn-logout { background: #FFF; color: #1E4E8C; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; margin-left: 16px; }
-        main { padding: 24px 32px; max-width: 1000px; margin: 0 auto; }
-        .card { background: #FFF; border: 1px solid #DDD; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
-        .card h2 { font-size: 18px; margin-bottom: 12px; color: #1E4E8C; }
-        .stats { display: flex; gap: 16px; flex-wrap: wrap; }
-        .stat { flex: 1; min-width: 150px; background: #89C4FF; border-radius: 8px; padding: 16px; text-align: center; }
-        .stat .num { font-size: 28px; font-weight: 700; }
-        .stat .lbl { font-size: 13px; font-weight: 600; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #EEE; }
-        th { color: #1E4E8C; }
-        .muted { color: #666; font-size: 14px; }
-    </style>
+    <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <header>
-        <h1>ServiQo — Dashboard Admin</h1>
-        <div>
-            <span class="user" id="headerUser">Memuat...</span>
-            <button class="btn-logout" id="logoutBtn">Logout</button>
-        </div>
-    </header>
-    <main>
-        <div class="card">
-            <h2>Profil Admin</h2>
-            <p id="profile">Memuat data akun...</p>
-        </div>
-        <div class="card">
-            <h2>Ringkasan</h2>
-            <div class="stats">
-                <div class="stat"><div class="num" id="countTiket">-</div><div class="lbl">Tiket Servis</div></div>
-                <div class="stat"><div class="num" id="countTransaksi">-</div><div class="lbl">Transaksi</div></div>
-                <div class="stat"><div class="num" id="countKonsultasi">-</div><div class="lbl">Konsultasi</div></div>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html" class="active"><span class="ico">🏠</span>Dashboard</a>
+                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
+                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
+                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
+                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
+                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
+                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
+                <div class="sep">Pengaturan</div>
+                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
+                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+            </nav>
+            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <h1>Dashboard Admin</h1>
+                    <p class="sub">Ringkasan aktivitas servis ServiQo hari ini.</p>
+                </div>
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="card">
+                <h2>Ringkasan</h2>
+                <div class="stat-grid">
+                    <div class="stat"><div class="num" id="countTiket">-</div><div class="lbl">Tiket Servis</div></div>
+                    <div class="stat"><div class="num" id="countTransaksi">-</div><div class="lbl">Transaksi</div></div>
+                    <div class="stat"><div class="num" id="countKonsultasi">-</div><div class="lbl">Konsultasi</div></div>
+                </div>
             </div>
-        </div>
-        <div class="card">
-            <h2>Tiket Servis Terbaru</h2>
-            <p class="muted" id="tiketEmpty">Memuat tiket...</p>
-            <table id="tiketTable" style="display:none">
-                <thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th></tr></thead>
-                <tbody id="tiketBody"></tbody>
-            </table>
-        </div>
-    </main>
+
+            <div class="card">
+                <div class="row-between">
+                    <h2 style="margin-bottom:0">Tiket Servis Terbaru</h2>
+                    <a href="admin_data_tiket.html" class="btn btn-ghost btn-sm">Lihat Semua</a>
+                </div>
+                <div id="tiketWrap" style="margin-top: 14px;">
+                    <p class="muted">Memuat tiket...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
     <script>
-        const API = 'http://localhost:3000';
-        const token = localStorage.getItem('serviqo_token');
-        if (!token) window.location.href = 'login_admin.html';
-
-        document.getElementById('logoutBtn').addEventListener('click', () => {
-            localStorage.removeItem('serviqo_token');
-            localStorage.removeItem('serviqo_user');
-            window.location.href = 'login_admin.html';
-        });
-
-        async function api(path) {
-            const res = await fetch(API + path, { headers: { 'Authorization': 'Bearer ' + token } });
-            if (res.status === 401) {
-                localStorage.removeItem('serviqo_token');
-                localStorage.removeItem('serviqo_user');
-                window.location.href = 'login_admin.html';
-                throw new Error('unauthorized');
-            }
-            return res.json();
-        }
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
 
         (async () => {
             try {
-                const me = await api('/api/auth/me');
-                const u = me.user;
-                document.getElementById('headerUser').textContent = u.nama + ' (Admin)';
-                document.getElementById('profile').textContent =
-                    'Nama: ' + u.nama + ' | Username: ' + u.username +
-                    (u.email ? ' | Email: ' + u.email : '');
-
                 const tiket = await api('/api/tiket');
-                document.getElementById('countTiket').textContent = tiket.tiket.length;
                 const transaksi = await api('/api/transaksi');
-                document.getElementById('countTransaksi').textContent = transaksi.transaksi.length;
                 const konsultasi = await api('/api/konsultasi');
+
+                document.getElementById('countTiket').textContent = tiket.tiket.length;
+                document.getElementById('countTransaksi').textContent = transaksi.transaksi.length;
                 document.getElementById('countKonsultasi').textContent = konsultasi.konsultasi.length;
 
+                const wrap = document.getElementById('tiketWrap');
                 const rows = tiket.tiket.slice(0, 10);
                 if (rows.length === 0) {
-                    document.getElementById('tiketEmpty').textContent = 'Belum ada tiket servis.';
+                    wrap.innerHTML = emptyState('🎫', 'Belum ada tiket servis.');
                 } else {
-                    document.getElementById('tiketEmpty').style.display = 'none';
-                    const table = document.getElementById('tiketTable');
-                    table.style.display = '';
-                    document.getElementById('tiketBody').innerHTML = rows.map(t =>
-                        '<tr><td>#' + t.id_tiket + '</td><td>' + (t.keluhan || '-') + '</td><td>' + t.status + '</td><td>' + (t.tgl_masuk || '-').slice(0, 10) + '</td></tr>'
-                    ).join('');
+                    wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
+                        rows.map(t =>
+                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                            '<td><a href="admin_tiket_detail.html?id=' + t.id_tiket + '" class="btn btn-ghost btn-sm">Detail</a></td></tr>'
+                        ).join('') + '</tbody></table>';
                 }
             } catch (err) {
-                if (err.message !== 'unauthorized') {
-                    document.getElementById('profile').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
-                }
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('tiketWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
             }
         })();
     </script>

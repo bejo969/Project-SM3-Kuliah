@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Data Tiket Servis</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
+                <a href="admin_data_tiket.html" class="active"><span class="ico">🎫</span>Data Tiket Servis</a>
+                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
+                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
+                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
+                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
+                <div class="sep">Pengaturan</div>
+                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
+                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+            </nav>
+            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <h1>Data Tiket Servis</h1>
+                    <p class="sub">Semua tiket servis yang masuk ke ServiQo.</p>
+                </div>
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <div class="avatar" id="topbarAvatar">?</div>
+                    <div>
+                        <div class="name" id="topbarName">Memuat...</div>
+                        <div class="role" id="topbarRole">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="row-between">
+                    <h2 style="margin-bottom:0">Daftar Tiket</h2>
+                    <select id="filterStatus" class="input" style="width: 220px;">
+                        <option value="">Semua Status</option>
+                        <option value="Dibuat">Dibuat</option>
+                        <option value="Ditugaskan">Ditugaskan</option>
+                        <option value="Menunggu Persetujuan">Menunggu Persetujuan</option>
+                        <option value="Disetujui">Disetujui</option>
+                        <option value="Ditolak">Ditolak</option>
+                        <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                        <option value="Menunggu QC">Menunggu QC</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Dibatalkan">Dibatalkan</option>
+                    </select>
+                </div>
+                <div id="tiketWrap" style="margin-top: 14px;">
+                    <p class="muted">Memuat tiket...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        let allTiket = [];
+
+        function renderTable() {
+            const status = document.getElementById('filterStatus').value;
+            const rows = status ? allTiket.filter(t => t.status === status) : allTiket;
+            const wrap = document.getElementById('tiketWrap');
+            if (rows.length === 0) {
+                wrap.innerHTML = emptyState('🎫', status ? 'Tidak ada tiket dengan status ' + status + '.' : 'Belum ada tiket servis.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Teknisi</th><th></th></tr></thead><tbody>' +
+                rows.map(t =>
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td>' +
+                    '<td>' + fmtDate(t.tgl_masuk) + '</td><td>' + (t.id_teknisi ? 'Teknisi #' + t.id_teknisi : '-') + '</td>' +
+                    '<td><a href="admin_tiket_detail.html?id=' + t.id_tiket + '" class="btn btn-ghost btn-sm">Detail</a></td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('filterStatus').addEventListener('change', renderTable);
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                allTiket = data.tiket || [];
+                renderTable();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('tiketWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
+    </script>
+</body>
+</html>
