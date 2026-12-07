@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Rincian Pembayaran</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout role-customer">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html" class="active"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Customer</div></div></span>
+            </div>
+        </header>
+        <div class="page-head">
+            <h1>Rincian Pembayaran</h1>
+                <p class="sub">Pembayaran servis dan pembayaran produk Anda.</p>
+        </div>
+
+        <div class="stat-grid" style="margin-bottom:20px">
+            <div class="stat"><div class="num" id="statTotalBayar">Rp 0</div><div class="lbl">Total Dibayar (Tercatat)</div></div>
+            <div class="stat white"><div class="num" id="statBayarServis">Rp 0</div><div class="lbl">Pembayaran Servis</div></div>
+            <div class="stat white"><div class="num" id="statBayarProduk">Rp 0</div><div class="lbl">Pembayaran Produk</div></div>
+        </div>
+
+        <div class="card">
+            <h2>Rincian Pembayaran Servis</h2>
+            <div id="rincianServisWrap"><p class="muted">Memuat rincian pembayaran...</p></div>
+        </div>
+
+        <div class="card">
+            <h2>Pembayaran Produk</h2>
+            <div id="bayarProdukWrap"><p class="muted">Memuat pembayaran produk...</p></div>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    function renderTable(wrapId, rows, rowHtml, emptyText) {
+        const wrap = document.getElementById(wrapId);
+        if (!rows || rows.length === 0) { wrap.innerHTML = emptyState('&#128179;', emptyText); return; }
+        wrap.innerHTML = '<table class="tbl"><thead><tr><th>Referensi</th><th>Tanggal</th><th>Metode</th><th class="num">Jumlah</th><th>Status</th></tr></thead><tbody>' +
+            rows.map(rowHtml).join('') + '</tbody></table>';
+    }
+
+    // Rincian per tiket: Biaya Servis = estimasi terbaru, Biaya Suku Cadang =
+    // jumlah subtotal detail perbaikan, Total = keduanya. Status pembayaran
+    // dihitung dari pembayaran servis yang tercatat untuk tiket itu.
+    async function loadRincianServis() {
+        const wrap = document.getElementById('rincianServisWrap');
+        const tiketData = await api('/api/tiket');
+        const tiketList = tiketData.tiket || [];
+        if (tiketList.length === 0) {
+            wrap.innerHTML = emptyState('&#128179;', 'Belum ada data.');
+            return 0;
+        }
+        const cards = [];
+        await Promise.all(tiketList.map(async (t) => {
+            try {
+                const d = await api('/api/tiket/' + t.id_tiket);
+                const est = (d.estimasi || [])[0];
+                const biayaServis = est ? Number(est.biaya || 0) : 0;
+                const biayaSukuCadang = (d.detail_perbaikan || []).reduce((s, x) => s + Number(x.subtotal || 0), 0);
+                const total = biayaServis + biayaSukuCadang;
+                const bayar = d.pembayaran || [];
+                const dibayar = bayar
+                    .filter(b => b.status !== 'Ditolak' && b.status !== 'Pembayaran Ditolak')
+                    .reduce((s, b) => s + Number(b.jumlah || 0), 0);
+                const sisa = Math.max(0, total - dibayar);
+                const p = d.perangkat || {};
+                const perangkatTxt = [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || '-';
+                cards.push({ tiket: t, perangkatTxt, biayaServis, biayaSukuCadang, total, dibayar, sisa, bayar });
+            } catch (e) { /* tiket yang gagal dibaca dilewati */ }
+        }));
+        cards.sort((a, b) => String(b.tiket.tgl_masuk || '').localeCompare(String(a.tiket.tgl_masuk || '')));
+        const totalServis = cards.reduce((s, c) => s + c.dibayar, 0);
+
+        wrap.innerHTML = cards.map(c => {
+            let statusHtml;
+            if (c.total <= 0) statusHtml = statusPill('Belum ada biaya');
+            else if (c.sisa <= 0) statusHtml = statusPill('Dibayar');
+            else if (c.bayar.length > 0) statusHtml = statusPill(c.bayar[0].status);
+            else statusHtml = statusPill('Menunggu Pembayaran');
+
+            let payHtml = '';
+            if (c.total <= 0) {
+                payHtml = '<p class="muted">Belum ada rincian biaya (estimasi dan suku cadang) untuk tiket ini.</p>';
+            } else if (c.sisa > 0) {
+                payHtml = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">' +
+                    '<label for="metode-' + c.tiket.id_tiket + '" class="muted">Metode Pembayaran:</label>' +
+                    '<select class="input" id="metode-' + c.tiket.id_tiket + '" style="width:auto">' +
+                    '<option>Transfer Bank</option><option>QRIS</option><option>Tunai</option></select>' +
+                    '<button class="btn btn-primary btn-sm" type="button" data-bayar="' + c.tiket.id_tiket + '" data-sisa="' + c.sisa + '">Bayar Sekarang</button>' +
+                    '</div><p class="msg" data-msg-for="' + c.tiket.id_tiket + '" role="status" aria-live="polite"></p>';
+            } else {
+                payHtml = '<p class="msg ok" style="margin-top:14px">Pembayaran lunas.</p>';
+            }
+
+            return '<div style="border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px">' +
+                '<div class="row-between"><h3 style="margin:0">Tiket #' + c.tiket.id_tiket + ' &middot; ' + esc(c.perangkatTxt) + '</h3>' + statusHtml + '</div>' +
+                '<p class="muted" style="margin:6px 0 12px">' + esc(c.tiket.keluhan || '-') + '</p>' +
+                '<dl class="kv">' +
+                '<dt>Biaya Servis</dt><dd>' + fmtRp(c.biayaServis) + '</dd>' +
+                '<dt>Biaya Suku Cadang</dt><dd>' + fmtRp(c.biayaSukuCadang) + '</dd>' +
+                '<dt>Total</dt><dd><strong>' + fmtRp(c.total) + '</strong></dd>' +
+                '<dt>Sudah Dibayar</dt><dd>' + fmtRp(c.dibayar) + '</dd>' +
+                '<dt>Sisa</dt><dd>' + fmtRp(c.sisa) + '</dd>' +
+                '</dl>' + payHtml + '</div>';
+        }).join('');
+
+        wrap.querySelectorAll('[data-bayar]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.bayar;
+                const sisa = Number(btn.dataset.sisa);
+                const metode = document.getElementById('metode-' + id).value;
+                const msgEl = wrap.querySelector('[data-msg-for="' + id + '"]');
+                msgEl.textContent = 'Memproses pembayaran...';
+                msgEl.className = 'msg';
+                try {
+                    const res = await api('/api/tiket/' + encodeURIComponent(id) + '/bayar', {
+                        method: 'POST', body: { metode, jumlah: sisa }
+                    });
+                    msgEl.textContent = res.message || 'Pembayaran berhasil dicatat.';
+                    msgEl.className = 'msg ok';
+                    await loadAll();
+                } catch (err) {
+                    msgEl.textContent = err.message || 'Gagal mencatat pembayaran.';
+                    msgEl.className = 'msg error';
+                }
+            });
+        });
+        return totalServis;
+    }
+
+    async function loadAll() {
+        try {
+            const totalServis = await loadRincianServis();
+
+            // Pembayaran produk: untuk tiap transaksi, ambil GET /api/transaksi/:id -> pembayaran
+            const trxData = await api('/api/transaksi');
+            const trxList = trxData.transaksi || [];
+            const produkRows = [];
+            await Promise.all(trxList.map(async (t) => {
+                try {
+                    const d = await api('/api/transaksi/' + t.id_transaksi);
+                    (d.pembayaran || []).forEach(b => produkRows.push({ transaksi: t.id_transaksi, ...b }));
+                } catch (e) { /* dilewati */ }
+            }));
+            produkRows.sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+            const totalProduk = produkRows.reduce((s, b) => s + Number(b.jumlah || 0), 0);
+            renderTable('bayarProdukWrap', produkRows,
+                b => '<tr><td>Transaksi #' + b.transaksi + '</td><td>' + fmtDate(b.tanggal) + '</td><td>' + esc(b.metode) + '</td><td class="num">' + fmtRp(b.jumlah) + '</td><td>' + statusPill(b.status_verifikasi) + '</td></tr>',
+                'Belum ada pembayaran produk.');
+
+            document.getElementById('statBayarServis').textContent = fmtRp(totalServis);
+            document.getElementById('statBayarProduk').textContent = fmtRp(totalProduk);
+            document.getElementById('statTotalBayar').textContent = fmtRp(totalServis + totalProduk);
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            document.getElementById('rincianServisWrap').innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat pembayaran.') + '</p>';
+            document.getElementById('bayarProdukWrap').innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat pembayaran.') + '</p>';
+        }
+    }
+
+    loadAll();
+</script>
+</body>
+</html>

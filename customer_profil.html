@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Profil Saya</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout role-customer">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html" class="active"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Customer</div></div></span>
+            </div>
+        </header>
+        <div class="page-head">
+            <h1>Profil Saya</h1>
+                <p class="sub">Data akun dan perangkat terdaftarmu.</p>
+        </div>
+
+        <div class="card">
+            <h2>Ubah Profil</h2>
+            <p class="msg" id="profilLoadMsg" role="status" aria-live="polite"></p>
+            <form id="profilForm">
+                <div class="field">
+                    <label for="fNama">Nama Lengkap</label>
+                    <input class="input" id="fNama" type="text" required>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fEmail">Email</label>
+                        <input class="input" id="fEmail" type="email" disabled>
+                    </div>
+                    <div class="field">
+                        <label for="fUsername">Username</label>
+                        <input class="input" id="fUsername" type="text" disabled>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fHp">No. HP</label>
+                        <input class="input" id="fHp" type="tel">
+                    </div>
+                    <div class="field">
+                        <label for="fAlamat">Alamat</label>
+                        <input class="input" id="fAlamat" type="text">
+                    </div>
+                </div>
+                <p class="muted" style="margin-bottom:12px">Email dan username tidak bisa diubah dari sini.</p>
+                <button class="btn btn-primary" type="submit">Simpan</button>
+                <p class="msg" id="profilMsg"></p>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Ubah Password</h2>
+            <form id="passwordForm">
+                <div class="field">
+                    <label for="fPassLama">Password Lama</label>
+                    <input class="input" id="fPassLama" type="password" required>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fPassBaru">Password Baru (min. 6 karakter)</label>
+                        <input class="input" id="fPassBaru" type="password" required>
+                    </div>
+                    <div class="field">
+                        <label for="fPassKonfirmasi">Konfirmasi Password Baru</label>
+                        <input class="input" id="fPassKonfirmasi" type="password" required>
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit">Ubah Password</button>
+                <p class="msg" id="passwordMsg"></p>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="row-between">
+                <h2 style="margin-bottom:0">Perangkat Saya</h2>
+                <a class="btn btn-primary btn-sm" href="customer_buat_permintaan.html">+ Tambah Perangkat</a>
+            </div>
+            <div style="height:14px"></div>
+            <div id="perangkatWrap"><p class="muted">Memuat perangkat...</p></div>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    function renderProfil(u) {
+        document.getElementById('fNama').value = u.nama || '';
+        document.getElementById('fEmail').value = u.email || '';
+        document.getElementById('fUsername').value = u.username || '';
+        document.getElementById('fHp').value = u.no_hp || '';
+        document.getElementById('fAlamat').value = u.alamat || '';
+    }
+
+    document.getElementById('profilForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const msg = document.getElementById('profilMsg');
+        msg.textContent = ''; msg.className = 'msg';
+        try {
+            const res = await api('/api/auth/me', { method: 'PUT', body: {
+                nama: document.getElementById('fNama').value.trim(),
+                no_hp: document.getElementById('fHp').value.trim(),
+                alamat: document.getElementById('fAlamat').value.trim()
+            }});
+            msg.textContent = res.message || 'Profil berhasil diperbarui.';
+            msg.classList.add('ok');
+            renderProfil(res.user);
+            fillTopbar('login_customer.html', 'Customer').catch(function () {});
+        } catch (err) {
+            msg.textContent = err.message || 'Gagal menyimpan profil.';
+            msg.classList.add('error');
+        }
+    });
+
+    document.getElementById('passwordForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const msg = document.getElementById('passwordMsg');
+        msg.textContent = ''; msg.className = 'msg';
+        const baru = document.getElementById('fPassBaru').value;
+        if (baru !== document.getElementById('fPassKonfirmasi').value) {
+            msg.textContent = 'Konfirmasi password baru tidak sama.';
+            msg.classList.add('error');
+            return;
+        }
+        try {
+            const res = await api('/api/auth/change-password', { method: 'POST', body: {
+                oldPassword: document.getElementById('fPassLama').value,
+                newPassword: baru
+            }});
+            msg.textContent = res.message || 'Password berhasil diubah.';
+            msg.classList.add('ok');
+            document.getElementById('passwordForm').reset();
+        } catch (err) {
+            msg.textContent = err.message || 'Gagal mengubah password.';
+            msg.classList.add('error');
+        }
+    });
+
+    (async () => {
+        try {
+            const me = await api('/api/auth/me');
+            renderProfil(me.user);
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            const loadMsg = document.getElementById('profilLoadMsg');
+            loadMsg.textContent = err.message || 'Gagal memuat profil.';
+            loadMsg.className = 'msg error';
+        }
+
+        try {
+            const data = await api('/api/perangkat');
+            const list = data.perangkat || [];
+            const wrap = document.getElementById('perangkatWrap');
+            if (list.length === 0) {
+                wrap.innerHTML = emptyState('&#128187;', 'Belum ada data.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Jenis</th><th>Merek</th><th>Model</th><th>No. Seri</th></tr></thead><tbody>' +
+                list.map(p => '<tr><td>#' + p.id_perangkat + '</td><td>' + esc(p.jenis || '-') + '</td><td>' + esc(p.merek || '-') + '</td><td>' + esc(p.model || '-') + '</td><td>' + esc(p.no_seri || '-') + '</td></tr>').join('') +
+                '</tbody></table>';
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            document.getElementById('perangkatWrap').innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat perangkat.') + '</p>';
+        }
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Detail Riwayat Servis</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout role-customer">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html" class="active"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Customer</div></div></span>
+            </div>
+        </header>
+        <div class="page-head">
+            <h1 id="pageTitle">Detail Riwayat Servis</h1>
+                <p class="sub"><a href="customer_riwayat_servis.html">&larr; Kembali ke Riwayat Servis</a> &nbsp;|&nbsp; Halaman ini hanya untuk melihat (read-only).</p>
+        </div>
+
+        <div id="content"><p class="muted">Memuat detail riwayat...</p></div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    const params = new URLSearchParams(window.location.search);
+    const tiketId = params.get('id');
+
+    (async () => {
+        const box = document.getElementById('content');
+        if (!tiketId) { box.innerHTML = emptyState('&#128336;', 'ID tiket tidak ditemukan.'); return; }
+        try {
+            const d = await api('/api/tiket/' + encodeURIComponent(tiketId));
+            const t = d.tiket;
+            document.getElementById('pageTitle').textContent = 'Riwayat Servis Tiket #' + t.id_tiket;
+            const p = d.perangkat || {};
+            const perangkatTxt = [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || '-';
+            const estimasi = d.estimasi || [];
+            const detail = d.detail_perbaikan || [];
+            const qc = d.qc || [];
+            const riwayat = d.riwayat_status || [];
+            const bayar = d.pembayaran || [];
+            const totalDetail = detail.reduce((s, x) => s + Number(x.subtotal || 0), 0);
+
+            let html = '<div class="card"><h2>Informasi Tiket</h2><dl class="kv">' +
+                '<dt>ID Tiket</dt><dd>#' + t.id_tiket + '</dd>' +
+                '<dt>Status</dt><dd>' + statusPill(t.status) + '</dd>' +
+                '<dt>Perangkat</dt><dd>' + esc(perangkatTxt) + (p.no_seri ? ' (' + esc(p.no_seri) + ')' : '') + '</dd>' +
+                '<dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
+                '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
+                '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd>' +
+                '</dl></div>';
+
+            html += '<div class="card"><h2>Estimasi Biaya</h2>';
+            if (estimasi.length === 0) {
+                html += emptyState('&#128202;', 'Tidak ada estimasi untuk tiket ini.');
+            } else {
+                html += estimasi.map(e => '<dl class="kv">' +
+                    '<dt>Diagnosis</dt><dd>' + esc(e.hasil_diagnosis || '-') + '</dd>' +
+                    '<dt>Biaya Estimasi</dt><dd>' + fmtRp(e.biaya) + '</dd>' +
+                    '<dt>Perkiraan Waktu</dt><dd>' + (e.waktu_hari != null ? esc(e.waktu_hari) + ' hari' : '-') + '</dd>' +
+                    '<dt>Persetujuan</dt><dd>' + statusPill(e.status_persetujuan) + '</dd></dl>'
+                ).join('<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">');
+            }
+            html += '</div>';
+
+            html += '<div class="card"><h2>Detail Perbaikan</h2>';
+            if (detail.length === 0) {
+                html += emptyState('&#128736;', 'Tidak ada detail perbaikan.');
+            } else {
+                html += '<table class="tbl"><thead><tr><th>Suku Cadang</th><th>Jumlah</th><th class="num">Subtotal</th></tr></thead><tbody>' +
+                    detail.map(x => '<tr><td>' + esc(x.nama_suku_cadang || ('#' + x.id_suku_cadang)) + '</td><td>' + esc(x.jumlah) + '</td><td class="num">' + fmtRp(x.subtotal) + '</td></tr>').join('') +
+                    '</tbody></table><p style="margin-top:10px;text-align:right"><strong>Total: ' + fmtRp(totalDetail) + '</strong></p>';
+            }
+            html += '</div>';
+
+            html += '<div class="card"><h2>Quality Control</h2>';
+            if (qc.length === 0) {
+                html += emptyState('&#9989;', 'Tidak ada hasil quality control.');
+            } else {
+                html += '<table class="tbl"><thead><tr><th>Tanggal</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody>' +
+                    qc.map(q => '<tr><td>' + fmtDate(q.tanggal) + '</td><td>' + statusPill(q.hasil === 'Lulus' ? 'Lulus' : 'Tidak Lulus') + '</td><td>' + esc(q.catatan || '-') + '</td></tr>').join('') +
+                    '</tbody></table>';
+            }
+            html += '</div>';
+
+            html += '<div class="card"><h2>Pembayaran Servis</h2>';
+            if (bayar.length === 0) {
+                html += emptyState('&#128179;', 'Tidak ada pembayaran servis.');
+            } else {
+                html += '<table class="tbl"><thead><tr><th>Tanggal</th><th>Metode</th><th class="num">Jumlah</th><th>Status</th></tr></thead><tbody>' +
+                    bayar.map(b => '<tr><td>' + fmtDate(b.tanggal) + '</td><td>' + esc(b.metode) + '</td><td class="num">' + fmtRp(b.jumlah) + '</td><td>' + statusPill(b.status) + '</td></tr>').join('') +
+                    '</tbody></table>';
+            }
+            html += '</div>';
+
+            html += '<div class="card"><h2>Riwayat Status</h2>';
+            if (riwayat.length === 0) {
+                html += emptyState('&#128336;', 'Tidak ada riwayat status.');
+            } else {
+                html += '<ul class="timeline">' + riwayat.map(r =>
+                    '<li><div class="t">' + esc(r.status) + '</div><div class="d">' + fmtDate(r.tanggal) + (r.keterangan ? ' &mdash; ' + esc(r.keterangan) : '') + '</div></li>').join('') + '</ul>';
+            }
+            html += '</div>';
+
+            box.innerHTML = html;
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            box.innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat detail riwayat.') + '</p>';
+        }
+    })();
+</script>
+</body>
+</html>

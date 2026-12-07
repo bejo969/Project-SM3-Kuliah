@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Chat</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+    <style>
+        .chat-input-row { display: flex; gap: 10px; margin-top: 14px; }
+        .chat-input-row .input { flex: 1; }
+    </style>
+</head>
+<body>
+<div class="layout role-customer">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html" class="active"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Customer</div></div></span>
+            </div>
+        </header>
+        <div class="page-head">
+            <h1>Chat</h1>
+                <p class="sub">Tanyakan seputar servis perangkatmu kepada tim ServiQo.</p>
+        </div>
+
+        <div class="card">
+            <h2>Chat dengan ServiQo</h2>
+            <p class="muted" style="margin-bottom:14px">Pesanmu tersimpan sebagai konsultasi di database dan dijawab admin lewat Omnichannel Inbox. Balasan admin belum bisa tampil langsung di sini karena konsultasi hanya menyimpan status (Baru / Dijawab / Selesai) — pantau statusnya di bawah setiap pesanmu.</p>
+            <div class="chat-box" id="chatBox">
+                <div class="bubble them">Memuat riwayat konsultasi...<span class="time">ServiQo</span></div>
+            </div>
+            <form id="chatForm" class="chat-input-row">
+                <select class="input" id="chatKanal" style="max-width: 150px;">
+                    <option value="WhatsApp">WhatsApp</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Messenger">Messenger</option>
+                    <option value="Telepon">Telepon</option>
+                </select>
+                <input class="input" id="chatInput" type="text" placeholder="Tulis pesanmu di sini..." autocomplete="off" required>
+                <button class="btn btn-primary" type="submit">Kirim</button>
+            </form>
+            <p class="msg" id="chatMsg"></p>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    let myHp = '';
+
+    function addBubble(text, who, label) {
+        const box = document.getElementById('chatBox');
+        const div = document.createElement('div');
+        div.className = 'bubble ' + who;
+        div.textContent = text;
+        const span = document.createElement('span');
+        span.className = 'time';
+        span.textContent = label || (who === 'me' ? 'Kamu' : 'ServiQo');
+        div.appendChild(span);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    // Muat riwayat konsultasi milik customer dari database.
+    async function loadChat() {
+        const box = document.getElementById('chatBox');
+        try {
+            const me = await api('/api/auth/me');
+            myHp = me.user.no_hp || '';
+            const data = await api('/api/konsultasi');
+            const list = (data.konsultasi || []).slice().sort(function (a, b) {
+                return String(a.tanggal || '').localeCompare(String(b.tanggal || ''));
+            });
+            box.innerHTML = '';
+            if (list.length === 0) {
+                addBubble('Halo! Ada yang bisa kami bantu seputar servis perangkatmu? Tulis pesanmu di bawah, nanti admin menjawab lewat Inbox.', 'them', 'ServiQo');
+                return;
+            }
+            list.forEach(function (k) {
+                addBubble(k.pesan || '-', 'me', 'Kamu · ' + (k.kanal || '') + ' · ' + fmtDate(k.tanggal));
+                const ket = k.status === 'Baru'
+                    ? 'Pesanmu sudah kami terima dan menunggu jawaban admin.'
+                    : k.status === 'Dijawab'
+                        ? 'Pesan ini sudah dijawab admin. Cek halaman Notifikasi untuk kabar terbaru.'
+                        : 'Konsultasi ini sudah selesai.';
+                addBubble(ket + ' (Status: ' + (k.status || '-') + ')', 'them', 'ServiQo');
+            });
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            box.innerHTML = '<p class="msg error">Tidak bisa memuat riwayat konsultasi. Pastikan server jalan di localhost:3000.</p>';
+        }
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const msg = document.getElementById('chatMsg');
+        msg.textContent = ''; msg.className = 'msg';
+        input.value = '';
+        try {
+            await api('/api/konsultasi', { method: 'POST', body: {
+                kanal: document.getElementById('chatKanal').value,
+                kontak: myHp || null,
+                pesan: text
+            }});
+            msg.textContent = 'Pesan terkirim dan tersimpan sebagai konsultasi.';
+            msg.classList.add('ok');
+            await loadChat();
+        } catch (err) {
+            msg.textContent = err.message || 'Gagal mengirim pesan.';
+            msg.classList.add('error');
+            input.value = text;
+        }
+    });
+
+    loadChat();
+</script>
+</body>
+</html>

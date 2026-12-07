@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Tiket Saya</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout role-customer">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html" class="active"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Customer</div></div></span>
+            </div>
+        </header>
+        <div class="page-head">
+            <h1>Tiket Saya</h1>
+                <p class="sub">Semua tiket servis yang pernah kamu ajukan.</p>
+        </div>
+
+        <div class="card">
+            <div class="row-between">
+                <h2 style="margin-bottom:0">Daftar Tiket</h2>
+                <a class="btn btn-primary btn-sm" href="customer_buat_permintaan.html">+ Tiket Baru</a>
+            </div>
+            <div style="height:14px"></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+                <input class="input" id="searchTiket" type="search" placeholder="Cari tiket..." style="flex:1;min-width:180px">
+                <label for="filterStatus" class="muted">Status:</label>
+                <select class="input" id="filterStatus" style="width:auto">
+                    <option value="">Semua Status</option>
+                    <option>Dalam Perbaikan</option>
+                    <option>Menunggu Persetujuan</option>
+                    <option>Diagnosis</option>
+                    <option>Selesai</option>
+                </select>
+            </div>
+            <div id="tiketWrap"><p class="muted">Memuat tiket...</p></div>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    let perangkatMap = {};
+    let allTiket = [];
+
+    function perangkatLabel(id) {
+        return perangkatMap[id] || '-';
+    }
+
+    function renderTiket() {
+        const wrap = document.getElementById('tiketWrap');
+        const q = document.getElementById('searchTiket').value.trim().toLowerCase();
+        const list = allTiket.filter(t => {
+            if (!q) return true;
+            const teks = ('#' + t.id_tiket + ' ' + perangkatLabel(t.id_perangkat) + ' ' + (t.keluhan || '')).toLowerCase();
+            return teks.indexOf(q) !== -1;
+        });
+        if (list.length === 0) {
+            wrap.innerHTML = emptyState('&#128736;', 'Belum ada data.');
+            return;
+        }
+        wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Aksi</th></tr></thead><tbody>' +
+            list.map(t =>
+                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(perangkatLabel(t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                '<td><a class="btn-detail" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>').join('') +
+            '</tbody></table>';
+    }
+
+    async function loadTiket() {
+        const wrap = document.getElementById('tiketWrap');
+        const status = document.getElementById('filterStatus').value;
+        wrap.innerHTML = '<p class="muted">Memuat tiket...</p>';
+        try {
+            const data = await api('/api/tiket' + (status ? '?status=' + encodeURIComponent(status) : ''));
+            allTiket = data.tiket || [];
+            renderTiket();
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            wrap.innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat tiket.') + '</p>';
+        }
+    }
+
+    (async () => {
+        try {
+            const pData = await api('/api/perangkat');
+            (pData.perangkat || []).forEach(p => {
+                perangkatMap[p.id_perangkat] = [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || ('Perangkat #' + p.id_perangkat);
+            });
+        } catch (e) { /* label perangkat tampil '-' bila gagal dimuat */ }
+        await loadTiket();
+    })();
+
+    document.getElementById('filterStatus').addEventListener('change', loadTiket);
+    document.getElementById('searchTiket').addEventListener('input', renderTiket);
+</script>
+</body>
+</html>

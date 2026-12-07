@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Registrasi</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+    <style>
+        /* Penyesuaian gaya ala file register teman (h2 28px, field rapat, input radius 4px). */
+        .auth-box h2 { font-size: 28px; margin-bottom: 20px; }
+        .auth-right { padding: 20px 40px; }
+        .field { margin-bottom: 10px; }
+        .field label { margin-bottom: 4px; }
+        .auth .input { border-radius: 4px; padding: 10px 15px; }
+        .btn-block { padding: 10px; border-radius: 6px; font-size: 15px; margin-top: 15px; }
+        .password-wrapper { position: relative; }
+        .password-wrapper .input { padding-right: 45px; }
+        .toggle-password { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #333; display: flex; align-items: center; }
+        .center-text { text-align: center; font-size: 13px; margin-top: 12px; }
+    </style>
+<script src="assets/serviqo.js"></script>
+</head>
+<body>
+    <div class="auth">
+        <div class="auth-left">
+            <img class="logo" src="logo.png" alt="Logo ServiQo">
+            <h1>Selamat Datang di ServiQo!</h1>
+            <p>Layanan servis lebih mudah, cepat, dan praktis</p>
+        </div>
+        <div class="auth-right">
+            <div class="auth-box">
+                <h2>Registrasi ServiQo</h2>
+                <p class="desc">Buat akun pelanggan untuk mengajukan servis perangkatmu.</p>
+                <form id="registerForm">
+                    <div class="field">
+                        <label for="nama">Nama Lengkap</label>
+                        <input type="text" class="input" id="nama" required>
+                    </div>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input type="email" class="input" id="email" required>
+                    </div>
+                    <div class="field">
+                        <label for="username">Username</label>
+                        <input type="text" class="input" id="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="no_hp">No. Telepon</label>
+                        <input type="tel" class="input" id="no_hp" required>
+                    </div>
+                    <div class="field">
+                        <label for="alamat">Alamat</label>
+                        <input type="text" class="input" id="alamat" required>
+                    </div>
+                    <div class="field">
+                        <label for="reg-password">Password</label>
+                        <div class="password-wrapper">
+                            <input type="password" class="input" id="reg-password" required>
+                            <span class="toggle-password" onclick="togglePassword('reg-password', this)">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="reg-confirm-password">Konfirmasi password</label>
+                        <div class="password-wrapper">
+                            <input type="password" class="input" id="reg-confirm-password" required>
+                            <span class="toggle-password" onclick="togglePassword('reg-confirm-password', this)">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                            </span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Registrasi</button>
+                    <p class="center-text"><a href="login_customer.html" class="link">Sudah punya akun? Login</a></p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId, iconSpan) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                iconSpan.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+            } else {
+                input.type = 'password';
+                iconSpan.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+            }
+        }
+    </script>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const nama = document.getElementById('nama').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const no_hp = document.getElementById('no_hp').value.trim();
+            const alamat = document.getElementById('alamat').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const konfirmasi = document.getElementById('reg-confirm-password').value;
+
+            if (password !== konfirmasi) { alert('Konfirmasi password tidak sama.'); return; }
+            try {
+                const res = await fetch('http://localhost:3000/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama, email, username, no_hp, alamat, password })
+                });
+                const data = await res.json();
+                if (!res.ok) { alert(data.message || 'Registrasi gagal.'); return; }
+                localStorage.setItem('serviqo_token', data.token);
+                localStorage.setItem('serviqo_user', JSON.stringify(data.user));
+                alert('Registrasi berhasil! Silakan login.');
+                window.location.href = 'login_customer.html';
+            } catch (err) {
+                alert('Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.');
+            }
+        });
+    </script>
+</body>
+</html>

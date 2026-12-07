@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Notifikasi</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+    <style>
+        .notif-item { display: flex; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--line); }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-ico { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; background: var(--sky-soft); display: grid; place-items: center; font-size: 18px; }
+        .notif-item .t { font-weight: 600; font-size: 14px; line-height: 1.5; }
+        .notif-item .d { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .setting-row:last-child { border-bottom: none; }
+        .setting-row .t { font-weight: 600; font-size: 14px; }
+        .setting-row .d { color: var(--muted); font-size: 12.5px; }
+        .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; inset: 0; background: #C9D6E3; border-radius: 999px; transition: .2s; cursor: pointer; }
+        .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #FFF; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+        .switch input:checked + .slider { background: var(--navy); }
+        .switch input:checked + .slider:before { transform: translateX(20px); }
+    </style>
+</head>
+<body>
+<div class="layout role-customer">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html" class="active"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Customer</div></div></span>
+            </div>
+        </header>
+        <div class="page-head">
+            <h1>Notifikasi</h1>
+                <p class="sub">Pembaruan terbaru seputar tiket servismu.</p>
+        </div>
+
+        <div class="card">
+            <h2>Daftar Notifikasi</h2>
+            <div id="notifWrap"><p class="muted">Memuat notifikasi...</p></div>
+        </div>
+
+        <div class="card">
+            <h2>Pengaturan Notifikasi</h2>
+            <div class="setting-row">
+                <div><div class="t">Semua notifikasi</div><div class="d">Aktifkan atau matikan semua pemberitahuan.</div></div>
+                <label class="switch"><input type="checkbox" id="setSemua"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="t">Pembaruan tiket</div><div class="d">Perubahan status, estimasi, dan QC tiketmu.</div></div>
+                <label class="switch"><input type="checkbox" id="setTiket"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="t">Pembayaran</div><div class="d">Pembayaran servis dan produk yang tercatat atau terverifikasi.</div></div>
+                <label class="switch"><input type="checkbox" id="setPembayaran"><span class="slider"></span></label>
+            </div>
+            <p class="muted" style="margin-top:12px">Pengaturan ini hanya tersimpan lokal di perangkat ini (localStorage) dan belum tersambung ke backend.</p>
+            <p class="msg ok" id="setMessage" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="card">
+            <h2>Pengaturan Akun</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="bahasaAkun">Bahasa</label>
+                    <select id="bahasaAkun" class="input">
+                        <option>Bahasa Indonesia</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="zonaWaktuAkun">Zona Waktu</label>
+                    <select id="zonaWaktuAkun" class="input">
+                        <option>WIB (GMT+7)</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="simpanAkunBtn" type="button">Simpan</button>
+            <p class="muted" style="margin-top:12px">Pengaturan ini hanya tersimpan lokal di perangkat ini (localStorage) dan belum tersambung ke backend.</p>
+            <p class="msg ok" id="akunMessage" role="status" aria-live="polite"></p>
+        </div>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    // Pengaturan notifikasi disimpan di localStorage saja.
+    const SETTINGS_KEY = 'serviqo_notif_settings';
+    function loadSettings() {
+        try {
+            const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+            return { semua: s.semua !== false, tiket: s.tiket !== false, pembayaran: s.pembayaran !== false };
+        } catch (e) {
+            return { semua: true, tiket: true, pembayaran: true };
+        }
+    }
+    function saveSettings() {
+        const s = {
+            semua: document.getElementById('setSemua').checked,
+            tiket: document.getElementById('setTiket').checked,
+            pembayaran: document.getElementById('setPembayaran').checked
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+        document.getElementById('setMessage').textContent = 'Pengaturan tersimpan di perangkat ini.';
+    }
+    const settings = loadSettings();
+    document.getElementById('setSemua').checked = settings.semua;
+    document.getElementById('setTiket').checked = settings.tiket;
+    document.getElementById('setPembayaran').checked = settings.pembayaran;
+    ['setSemua', 'setTiket', 'setPembayaran'].forEach(id => {
+        document.getElementById(id).addEventListener('change', saveSettings);
+    });
+
+    // Pengaturan akun (Bahasa + Zona Waktu) — Figma Desktop-11.
+    // Disimpan di localStorage saja, seperti pengaturan notifikasi.
+    const AKUN_KEY = 'serviqo_akun_settings';
+    try {
+        const a = JSON.parse(localStorage.getItem(AKUN_KEY) || '{}');
+        if (a.bahasa) document.getElementById('bahasaAkun').value = a.bahasa;
+        if (a.zonaWaktu) document.getElementById('zonaWaktuAkun').value = a.zonaWaktu;
+    } catch (e) { /* abaikan pengaturan lama yang rusak */ }
+    document.getElementById('simpanAkunBtn').addEventListener('click', () => {
+        localStorage.setItem(AKUN_KEY, JSON.stringify({
+            bahasa: document.getElementById('bahasaAkun').value,
+            zonaWaktu: document.getElementById('zonaWaktuAkun').value
+        }));
+        document.getElementById('akunMessage').textContent = 'Pengaturan akun tersimpan di perangkat ini.';
+    });
+
+    (async () => {
+        const wrap = document.getElementById('notifWrap');
+        try {
+            const data = await api('/api/notifikasi');
+            const list = data.notifikasi || [];
+            if (list.length === 0) {
+                wrap.innerHTML = emptyState('&#128276;', 'Belum ada data.');
+                return;
+            }
+            wrap.innerHTML = list.map(n =>
+                '<div class="notif-item"><div class="notif-ico">&#128276;</div><div>' +
+                '<div class="t">' + esc(n.pesan || '-') + '</div>' +
+                '<div class="d">Tiket #' + n.id_tiket + ' &middot; ' + fmtDate(n.tanggal) + '</div>' +
+                '</div></div>').join('');
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            wrap.innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat notifikasi.') + '</p>';
+        }
+    })();
+</script>
+</body>
+</html>

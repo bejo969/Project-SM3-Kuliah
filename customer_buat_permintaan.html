@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Buat Permintaan Service</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+<div class="layout role-customer page-buat-permintaan">
+    <aside class="sidebar">
+        <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+        <nav class="menu">
+            <a href="dashboard_customer.html"><span class="ico">&#127968;</span>Dashboard</a>
+            <a href="customer_buat_permintaan.html" class="active"><span class="ico">&#10133;</span>Buat Permintaan Service</a>
+            <a href="customer_tiket_saya.html"><span class="ico">&#128736;</span>Tiket Saya</a>
+            <a href="customer_rincian_pembayaran.html"><span class="ico">&#128179;</span>Rincian Pembayaran</a>
+            <a href="customer_riwayat_servis.html"><span class="ico">&#128336;</span>Riwayat Servis</a>
+            <a href="customer_chat.html"><span class="ico">&#128172;</span>Chat</a>
+            <a href="customer_profil.html"><span class="ico">&#128100;</span>Profil Saya</a>
+            <a href="customer_notifikasi.html"><span class="ico">&#128276;</span>Notifikasi</a>
+        </nav>
+        <button class="logout-link" id="logoutBtn" type="button"><span class="ico">&#128682;</span>Keluar</button>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            
+            <div class="who">
+                <a class="bell" href="customer_notifikasi.html" title="Notifikasi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Customer</div></div></span>
+            </div>
+        </header>
+        <div class="page-head">
+            <h1>Buat Permintaan Service</h1>
+                <p class="sub">Buat permintaan service baru</p>
+        </div>
+
+        <form id="tiketForm">
+            <div class="card">
+                <h2>Informasi Perangkat</h2>
+                <div class="field">
+                    <label for="id_perangkat">Perangkat yang Sudah Terdaftar</label>
+                    <select class="input" id="id_perangkat">
+                        <option value="">Memuat perangkat...</option>
+                    </select>
+                    <p class="muted" id="perangkatHint" style="margin-top:6px"></p>
+                </div>
+                <p class="muted" style="margin-bottom:14px">Perangkatmu belum terdaftar? Isi data perangkat baru di bawah ini.</p>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="jenis">Jenis Perangkat</label>
+                        <input class="input" id="jenis" type="text" placeholder="Laptop / HP / Printer">
+                    </div>
+                    <div class="field">
+                        <label for="merek">Merek</label>
+                        <input class="input" id="merek" type="text" placeholder="Contoh: ASUS">
+                    </div>
+                    <div class="field">
+                        <label for="model">Model</label>
+                        <input class="input" id="model" type="text" placeholder="Contoh: VivoBook 14">
+                    </div>
+                    <div class="field">
+                        <label for="no_seri">No. Seri (opsional)</label>
+                        <input class="input" id="no_seri" type="text" placeholder="Nomor seri perangkat">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Keluhan/Masalah</h2>
+                <div class="field">
+                    <label for="keluhan">Keluhan / Kerusakan</label>
+                    <textarea class="input" id="keluhan" rows="4" placeholder="Contoh: Laptop tidak bisa menyala setelah jatuh." required></textarea>
+                </div>
+                <div class="field">
+                    <label for="foto">Unggah Foto</label>
+                    <input class="input" id="foto" type="file" accept="image/*">
+                    <p class="muted" style="margin-top:6px">Foto belum tersimpan ke server karena database belum menyediakan penyimpanan foto.</p>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Buat Permintaan</button>
+            <p class="msg" id="message" role="status" aria-live="polite"></p>
+        </form>
+    </main>
+</div>
+<script src="assets/serviqo.js"></script>
+<script>
+    requireAuth('login_customer.html');
+    document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
+    fillTopbar('login_customer.html', 'Customer').catch(function () {});
+
+    const selectPerangkat = document.getElementById('id_perangkat');
+    const hint = document.getElementById('perangkatHint');
+
+    async function loadPerangkat(selectedId) {
+        try {
+            const data = await api('/api/perangkat');
+            const list = data.perangkat || [];
+            if (list.length === 0) {
+                selectPerangkat.innerHTML = '<option value="">Belum ada perangkat</option>';
+                hint.textContent = 'Kamu belum punya perangkat terdaftar. Isi data perangkat baru di bawah ini.';
+                return;
+            }
+            hint.textContent = '';
+            selectPerangkat.innerHTML = '<option value="">-- Pilih perangkat --</option>' + list.map(p =>
+                '<option value="' + p.id_perangkat + '"' + (String(p.id_perangkat) === String(selectedId) ? ' selected' : '') + '>' +
+                esc([p.jenis, p.merek, p.model].filter(Boolean).join(' ') || ('Perangkat #' + p.id_perangkat)) +
+                (p.no_seri ? ' (' + esc(p.no_seri) + ')' : '') + '</option>').join('');
+        } catch (err) {
+            if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
+            selectPerangkat.innerHTML = '<option value="">Gagal memuat perangkat</option>';
+            hint.textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
+        }
+    }
+
+    loadPerangkat();
+
+    document.getElementById('tiketForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const msg = document.getElementById('message');
+        const keluhan = document.getElementById('keluhan').value.trim();
+        if (!keluhan) { msg.textContent = 'Tulis keluhan / kerusakan terlebih dahulu.'; msg.className = 'msg error'; return; }
+        msg.textContent = 'Mengirim permintaan...';
+        msg.className = 'msg';
+        try {
+            let idPerangkat = selectPerangkat.value;
+            if (!idPerangkat) {
+                // Perangkat baru: daftarkan dulu, lalu pakai id-nya untuk tiket.
+                const body = {
+                    jenis: document.getElementById('jenis').value.trim(),
+                    merek: document.getElementById('merek').value.trim(),
+                    model: document.getElementById('model').value.trim(),
+                    no_seri: document.getElementById('no_seri').value.trim()
+                };
+                if (!body.jenis) {
+                    msg.textContent = 'Pilih perangkat yang sudah terdaftar atau isi Jenis Perangkat baru.';
+                    msg.className = 'msg error';
+                    return;
+                }
+                const saved = await api('/api/perangkat', { method: 'POST', body });
+                idPerangkat = saved.perangkat && saved.perangkat.id_perangkat;
+                if (!idPerangkat) throw new Error('Gagal menyimpan perangkat baru.');
+                await loadPerangkat(idPerangkat);
+            }
+            await api('/api/tiket', { method: 'POST', body: { id_perangkat: Number(idPerangkat), keluhan } });
+            msg.textContent = 'Permintaan servis berhasil dibuat. Mengalihkan...';
+            msg.className = 'msg ok';
+            setTimeout(() => { window.location.href = 'customer_tiket_saya.html'; }, 900);
+        } catch (err) {
+            msg.textContent = err.message || 'Gagal membuat tiket.';
+            msg.className = 'msg error';
+        }
+    });
+</script>
+</body>
+</html>
