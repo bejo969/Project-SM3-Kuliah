@@ -326,6 +326,88 @@ app.get('/api/auth/me', authRequired, async (req, res) => {
   res.json({ user: { ...user, role: req.user.role } });
 });
 
+// PUT /api/auth/me — update profil akun yang sedang login (semua role).
+// Body boleh berisi: nama, no_hp, alamat (customer/admin) dan keahlian
+// (khusus teknisi). Field email/username/password DIABAIKAN — tidak bisa
+// diubah dari sini. Validasi: nama kalau ada tidak boleh kosong.
+// Catatan: tabel Admin di LRS v2 tidak punya kolom no_hp/alamat/keahlian,
+// jadi untuk admin hanya nama yang bisa diubah.
+app.put('/api/auth/me', authRequired, async (req, res) => {
+  const { nama, no_hp, alamat, keahlian } = req.body || {};
+  if (nama !== undefined && String(nama).trim() === '') {
+    return res.status(400).json({ message: 'Nama tidak boleh kosong.' });
+  }
+  const meta = {
+    admin: { table: 'Admin', idCol: 'id_admin', pub: publicAdmin, allowed: ['nama'] },
+    customer: { table: 'User', idCol: 'id_user', pub: publicUser, allowed: ['nama', 'no_hp', 'alamat'] },
+    teknisi: { table: 'Teknisi', idCol: 'id_teknisi', pub: publicTeknisi, allowed: ['nama', 'no_hp', 'keahlian'] },
+  }[req.user.role];
+  if (!meta) return res.status(400).json({ message: 'Role tidak dikenal.' });
+
+  const values = { nama, no_hp, alamat, keahlian };
+  const sets = [];
+  const params = [];
+  for (const col of meta.allowed) {
+    if (values[col] !== undefined) {
+      sets.push(`\`${col}\` = ?`);
+      params.push(col === 'nama' ? String(values[col]).trim() : values[col]);
+    }
+  }
+  if (sets.length === 0) {
+    return res.status(400).json({ message: 'Tidak ada field yang bisa diubah. Kirim nama, no_hp, alamat, atau keahlian.' });
+  }
+  await db.run(`UPDATE \`${meta.table}\` SET ${sets.join(', ')} WHERE \`${meta.idCol}\` = ?`, [...params, req.user.id]);
+  const row = await db.get(`SELECT * FROM \`${meta.table}\` WHERE \`${meta.idCol}\` = ?`, [req.user.id]);
+  if (!row) return res.status(404).json({ message: 'Akun tidak ditemukan.' });
+  res.json({ message: 'Profil berhasil diperbarui.', user: { ...meta.pub(row), role: req.user.role } });
+});
+
+// POST /api/auth/change-password — ganti password akun yang sedang login.
+// Body: { oldPassword, newPassword }. Password baru minimal 6 karakter.
+// Password lama diverifikasi dengan bcrypt; kalau salah, ditolak (400).
+app.post('/api/auth/change-password', authRequired, async (req, res) => {
+  const { oldPassword, newPassword } = req.body || {};
+  if (!oldPassword || !newPassword) {
+    return res.status(400).json({ message: 'Password lama dan password baru wajib diisi.' });
+  }
+  if (newPassword.length < 6) {
+    return res.status(400).json({ message: 'Password baru minimal 6 karakter.' });
+  }
+  const meta = {
+    admin: { table: 'Admin', idCol: 'id_admin' },
+    customer: { table: 'User', idCol: 'id_user' },
+    teknisi: { table: 'Teknisi', idCol: 'id_teknisi' },
+  }[req.user.role];
+  if (!meta) return res.status(400).json({ message: 'Role tidak dikenal.' });
+
+  const row = await db.get(`SELECT * FROM \`${meta.table}\` WHERE \`${meta.idCol}\` = ?`, [req.user.id]);
+  if (!row) return res.status(404).json({ message: 'Akun tidak ditemukan.' });
+  if (!row.password || !bcrypt.compareSync(oldPassword, row.password)) {
+    return res.status(400).json({ message: 'Password lama salah.' });
+  }
+  const hash = bcrypt.hashSync(newPassword, 10);
+  await db.run(`UPDATE \`${meta.table}\` SET password = ? WHERE \`${meta.idCol}\` = ?`, [hash, req.user.id]);
+  res.json({ message: 'Password berhasil diubah. Silakan login dengan password baru.' });
+});
+
+// ---------------------------------------------------------------------------
+// USERS & TEKNISI (ADMIN)
+// ---------------------------------------------------------------------------
+// GET /api/users — admin lihat semua customer (User).
+// Kolom dipilih eksplisit supaya password, reset_token,
+// reset_token_expires, dan google_id TIDAK PERNAH ikut terkirim.
+app.get('/api/users', authRequired, requireRole('admin'), async (req, res) => {
+  const rows = await db.all('SELECT id_user, nama, email, username, no_hp, alamat FROM User ORDER BY id_user');
+  res.json({ users: rows });
+});
+
+// GET /api/teknisi — admin lihat semua teknisi.
+// Kolom dipilih eksplisit supaya password TIDAK PERNAH ikut terkirim.
+app.get('/api/teknisi', authRequired, requireRole('admin'), async (req, res) => {
+  const rows = await db.all('SELECT id_teknisi, nama, no_hp, keahlian, email, username FROM Teknisi ORDER BY id_teknisi');
+  res.json({ teknisi: rows });
+});
+
 // ---------------------------------------------------------------------------
 // KONSULTASI
 // ---------------------------------------------------------------------------
