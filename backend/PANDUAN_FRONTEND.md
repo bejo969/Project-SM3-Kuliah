@@ -2,7 +2,14 @@
 
 Pastikan backend sudah jalan dulu: `cd serviqo-backend-v2 && npm run dev`
 (API di `http://localhost:3000`). Semua potongan di bawah ini siap tempel,
-menggantikan cek login hardcoded lama (`admin123` / `customer123` / `teknisi123`).
+menggantikan cek login hardcoded lama (`123` / `123` / `123`).
+
+> **PENTING — contoh cek hardcoded di bawah ini adalah KODE LAMA yang sudah
+> tidak dipakai.** Setiap blok yang ditandai `HAPUS: cek hardcoded lama`
+> adalah kode lama yang harus dihapus dari halaman HTML dan diganti dengan
+> `fetch` ke backend (sesuai potongan pengganti di bawahnya). Jangan
+> menempelkan kembali cek hardcoded itu — login sekarang dicek ke database
+> MySQL `serviqo` lewat API, bukan di JavaScript halaman.
 
 Aturan umum:
 - Setelah login berhasil, simpan token: `localStorage.setItem("serviqo_token", data.token)`.
@@ -17,7 +24,7 @@ Hapus blok lama ini:
 ```js
 // HAPUS: cek hardcoded lama
 const isUsernameValid = (usernameInput === 'admin@serviqo.com' || usernameInput === 'adminserviqo');
-const isPasswordValid = (passwordInput === 'admin123');
+const isPasswordValid = (passwordInput === '123');
 ```
 
 Ganti fungsi `handleLogin` dengan:
@@ -44,7 +51,7 @@ async function handleLogin(event) {
 }
 ```
 
-Tidak ada field yang perlu ditambah di HTML-nya. Akun demo: `adminserviqo` / `admin123`.
+Tidak ada field yang perlu ditambah di HTML-nya. Akun demo: `adminserviqo` / `123`.
 
 ## 2. login_customer.html — ganti event submit
 
@@ -52,7 +59,7 @@ Login customer boleh pakai **email ATAU username**. Hapus blok lama ini:
 
 ```js
 // HAPUS: cek hardcoded lama
-if ((email === "customer@serviqo.com" || email === "customerserviqo") && passwordValue === "customer123") { ... }
+if ((email === "customer@serviqo.com" || email === "customerserviqo") && passwordValue === "123") { ... }
 ```
 
 Ganti listener `submit` di `loginForm` dengan:
@@ -85,7 +92,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
 });
 ```
 
-Tidak ada field yang perlu ditambah. Akun demo: `customer@serviqo.com` / `customer123`.
+Tidak ada field yang perlu ditambah. Akun demo: `customer@serviqo.com` / `123`.
 
 ## 3. login_teknisi.html — ganti handleLogin()
 
@@ -95,7 +102,7 @@ Teknisi adalah penyesuaian dari LRS, lihat README_V2.md). Hapus blok lama ini:
 ```js
 // HAPUS: cek hardcoded lama
 const isUsernameValid = (usernameInput === 'teknisi@serviqo.com' || usernameInput === 'teknisiserviqo');
-const isPasswordValid = (passwordInput === 'teknisi123');
+const isPasswordValid = (passwordInput === '123');
 ```
 
 Ganti fungsi `handleLogin` dengan:
@@ -122,7 +129,7 @@ async function handleLogin(event) {
 }
 ```
 
-Tidak ada field yang perlu ditambah. Akun demo: `teknisi@serviqo.com` / `teknisi123`.
+Tidak ada field yang perlu ditambah. Akun demo: `teknisi@serviqo.com` / `123`.
 
 ## 4. register.html — tambah id + ganti submit
 
