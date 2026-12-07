@@ -1,28 +1,38 @@
 # Backend ServiQo v2
 
 Backend API untuk aplikasi ServiQo (Project SM3 Kuliah), sesuai ERD/LRS v2
-(19 tabel). Dibangun dengan Node.js + Express + SQLite bawaan Node
-(`node:sqlite`, tidak perlu MySQL/XAMPP).
+(19 tabel). Dibangun dengan Node.js + Express + MySQL (Laragon),
+database `serviqo`.
 
 ## Cara menjalankan
 
+1. Nyalakan **MySQL di Laragon** (klik Start All, pastikan MySQL jalan).
+2. Di folder backend ini:
+
 ```bash
-cd backend
 npm install
 node server.js
 ```
 
 API jalan di `http://localhost:3000`. Cek kesehatan: `GET /api/health`.
 
-Butuh Node.js 22+ (untuk `node:sqlite`).
+Database `serviqo` beserta 19 tabel dan akun demo dibuat **otomatis**
+saat server pertama kali jalan (lihat `db.js`). Kalau mau melihat isi
+database, buka phpMyAdmin atau HeidiSQL di Laragon dan pilih database
+`serviqo`. Koneksi MySQL bisa diubah lewat file `.env` (lihat
+`.env.example`): `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+— default-nya sudah sesuai Laragon (`localhost:3306`, user `root`,
+tanpa password).
+
+Butuh Node.js 18+.
 
 ## File penting
 
 | File | Keterangan |
 |---|---|
 | `server.js` | Server Express + semua endpoint API (auth, tiket, transaksi, dll.) |
-| `db.js` | Skema SQLite (19 tabel LRS v2) + seed akun demo |
-| `schema.sql` | Skema yang sama untuk MySQL (XAMPP/phpMyAdmin) |
+| `db.js` | Koneksi MySQL + skema (19 tabel LRS v2) + migrasi + seed akun demo |
+| `schema.sql` | Skema yang sama untuk MySQL (Laragon/phpMyAdmin) — database `serviqo` |
 | `PANDUAN_FRONTEND.md` | Cara menyambungkan halaman HTML frontend ke API ini |
 | `README_V2.md` | Dokumentasi lengkap endpoint dan alur |
 
@@ -30,9 +40,9 @@ Butuh Node.js 22+ (untuk `node:sqlite`).
 
 | Role | Login | Password |
 |---|---|---|
-| Admin | `admin@serviqo.com` atau `adminserviqo` | `admin123` |
-| Customer | `customer@serviqo.com` atau `customerserviqo` | `customer123` |
-| Teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | `teknisi123` |
+| Admin | `admin@serviqo.com` atau `adminserviqo` | `123` |
+| Customer | `customer@serviqo.com` atau `customerserviqo` | `123` |
+| Teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | `123` |
 
 ## Login lewat Google
 
@@ -54,8 +64,8 @@ Supaya tombol Google benar-benar jalan, isi dulu `GOOGLE_CLIENT_ID` di
 4. Salin "Client ID" yang muncul (bentuknya `....apps.googleusercontent.com`)
    lalu ganti nilai `GOOGLE_CLIENT_ID` di `login_customer.html`.
 
-Catatan: kolom `User.google_id` belum ada di diagram ERD/LRS v2 (PDF/HTML/PNG)
-— perlu ditambahkan pada revisi diagram berikutnya.
+Catatan: kolom `User.google_id` sudah ada di diagram ERD/LRS v2 (PDF/HTML/PNG)
+— User punya 10 atribut, termasuk `google_id`.
 
 ## Auth
 
@@ -71,6 +81,8 @@ harus sedang jalan saat halaman login/register dibuka.
 
 ## Catatan
 
-- File database `serviqo.db` dibuat otomatis saat server pertama kali jalan dan
-  **tidak** ikut masuk repo (lihat `.gitignore`).
-- Jangan commit file `.env` bila ada (dipakai untuk `JWT_SECRET`).
+- Database `serviqo` dibuat otomatis oleh `db.js` saat server pertama kali
+  jalan, lengkap dengan 19 tabel dan akun demo. Isi database **tidak**
+  ikut masuk repo (yang masuk repo hanya kode + `schema.sql`).
+- Jangan commit file `.env` bila ada (dipakai untuk `JWT_SECRET` dan
+  konfigurasi database).
