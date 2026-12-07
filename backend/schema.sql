@@ -1,25 +1,25 @@
 -- ============================================================================
 -- schema.sql — Database ServiQo (Project SM3 Kuliah)
 -- Sumber: Peoject_LRS.pdf / Peoject_ERD.pdf — 19 tabel, nama tabel dan kolom
--- mengikuti LRS persis. File ini untuk MySQL / XAMPP (phpMyAdmin -> Import).
+-- mengikuti LRS persis. File ini untuk MySQL / Laragon (phpMyAdmin -> Import).
+-- Database yang dibuat bernama `serviqo` (sama seperti yang dipakai backend).
 --
--- CARA PAKAI (XAMPP):
---   1. Jalankan Apache + MySQL di XAMPP.
+-- CARA PAKAI (Laragon):
+--   1. Nyalakan MySQL di Laragon.
 --   2. Buka phpMyAdmin -> tab Import -> pilih file schema.sql -> Go.
 --   3. Atau lewat terminal:  mysql -u root < schema.sql
+--   (Backend Node di folder ini membuat database + tabel ini otomatis saat
+--   pertama jalan, jadi impor manual hanya perlu kalau mau melihat/mengelola
+--   struktur database langsung di phpMyAdmin.)
 --
--- CATATAN PENTING TENTANG PASSWORD SEED:
---   Kolom password di bawah ini diisi HASH BCRYPT PLACEHOLDER, BUKAN password
---   asli dan BUKAN hash yang valid. Placeholder ini HARUS diganti dengan hash
---   bcrypt asli sebelum dipakai login, contoh cara membuatnya (di Node):
---     node -e "console.log(require('bcryptjs').hashSync('admin123', 10))"
---   Backend Node di folder ini (db.js) SUDAH membuat hash bcrypt asli secara
---   otomatis saat pertama jalan, jadi untuk pemakaian dengan backend Node
---   kamu TIDAK perlu import seed password dari file ini — jalankan saja
---   `npm run dev` dan akun demo langsung bisa login.
---   Akun demo: Admin adminserviqo/admin123, User customer@serviqo.com /
---   customerserviqo/customer123, Teknisi teknisi@serviqo.com /
---   teknisiserviqo/teknisi123.
+-- CATATAN TENTANG PASSWORD SEED:
+--   Kolom password di bawah ini sudah berisi HASH BCRYPT ASLI dari password
+--   demo '123' untuk ketiga akun demo, jadi akun demo langsung bisa login
+--   setelah file ini diimpor. Backend Node di folder ini (db.js) juga membuat
+--   hash bcrypt yang sama secara otomatis saat pertama jalan.
+--   Akun demo: Admin adminserviqo/123, User customer@serviqo.com /
+--   customerserviqo/123, Teknisi teknisi@serviqo.com /
+--   teknisiserviqo/123.
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS serviqo
@@ -46,8 +46,8 @@ CREATE TABLE IF NOT EXISTS User (
   reset_token         VARCHAR(255),
   reset_token_expires BIGINT,
   -- PENYESUAIAN: id akun Google untuk login/daftar lewat Google
-  -- (endpoint POST /api/auth/google). CATATAN: kolom ini belum ada di
-  -- diagram ERD/LRS v2 — perlu ditambahkan ke ERD/LRS pada revisi berikut.
+  -- (endpoint POST /api/auth/google). Kolom ini sudah ada di diagram
+  -- ERD/LRS v2 (User punya 10 atribut, termasuk google_id).
   google_id           VARCHAR(255) UNIQUE
 );
 
@@ -317,25 +317,23 @@ CREATE TABLE IF NOT EXISTS Pengiriman (
 
 -- ============================================================================
 -- SEED DATA
--- Password di bawah ini adalah HASH BCRYPT PLACEHOLDER — BUKAN hash valid dan
--- BUKAN password plaintext. Jangan pakai seed ini untuk login sebelum hash
--- diganti dengan hash bcrypt asli. Backend Node (db.js) membuat hash asli
--- otomatis, jadi cara paling mudah: jalankan backend, jangan andalkan seed
--- di file ini untuk login.
---   Admin   : username 'adminserviqo'   / password 'admin123'
---   User    : email 'customer@serviqo.com', username 'customerserviqo' / 'customer123'
---   Teknisi : email 'teknisi@serviqo.com', username 'teknisiserviqo' / 'teknisi123'
+-- Password di bawah ini adalah HASH BCRYPT ASLI dari password demo '123'
+-- untuk ketiga akun demo, jadi langsung bisa dipakai login setelah impor.
+-- Backend Node (db.js) membuat hash yang sama secara otomatis saat pertama jalan.
+--   Admin   : username 'adminserviqo'   / password '123'
+--   User    : email 'customer@serviqo.com', username 'customerserviqo' / '123'
+--   Teknisi : email 'teknisi@serviqo.com', username 'teknisiserviqo' / '123'
 -- ============================================================================
 INSERT INTO Admin (id_admin, nama, username, email, password) VALUES
-  (1, 'Admin ServiQo', 'adminserviqo', 'admin@serviqo.com', '$2b$10$PLACEHOLDERGANTIDENGANHASHBCRYPTASLIADMIN1234567890')
+  (1, 'Admin ServiQo', 'adminserviqo', 'admin@serviqo.com', '$2a$10$89C6fTPEhfkqEeXvqWRGbupj2yzxcedxLsecYQuhAAbQ8Zm9OdSGi')
 ON DUPLICATE KEY UPDATE nama = VALUES(nama), email = VALUES(email);
 
 INSERT INTO User (id_user, nama, email, password, no_hp, alamat, username) VALUES
-  (1, 'Customer Demo', 'customer@serviqo.com', '$2b$10$PLACEHOLDERGANTIDENGANHASHBCRYPTASLICUSTOMER123456', '081234567890', 'Jakarta', 'customerserviqo')
+  (1, 'Customer', 'customer@serviqo.com', '$2a$10$RE8hAKlxm5uqdYS0xQbiOeEghTNNfp98Qfu5GLTX8XKtj1KK79q8G', '081234567890', 'Jakarta', 'customerserviqo')
 ON DUPLICATE KEY UPDATE nama = VALUES(nama);
 
 INSERT INTO Teknisi (id_teknisi, nama, no_hp, keahlian, email, username, password) VALUES
-  (1, 'Teknisi ServiQo', '081298765432', 'Umum', 'teknisi@serviqo.com', 'teknisiserviqo', '$2b$10$PLACEHOLDERGANTIDENGANHASHBCRYPTASLITEKNISI123456')
+  (1, 'Teknisi ServiQo', '081298765432', 'Umum', 'teknisi@serviqo.com', 'teknisiserviqo', '$2a$10$BLX.9RrUhYaBgh9HEd0.XO/fArgnGgSDC9ccWdAzZKh9cgVMeXkFS')
 ON DUPLICATE KEY UPDATE nama = VALUES(nama);
 
 -- Produk contoh (dipakai untuk tes alur beli produk)
