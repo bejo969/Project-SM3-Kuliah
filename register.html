@@ -132,31 +132,31 @@
     <div class="right-side">
         <div class="form-box">
             <h2>Regist ServiQo</h2>
-            <form action="login.html">
+            <form id="registerForm">
                 
                 <div class="input-group">
                     <label>Nama Lengkap</label>
-                    <input type="text" class="input-control" required>
+                    <input type="text" class="input-control" id="nama" required>
                 </div>
                 
                 <div class="input-group">
                     <label>Email</label>
-                    <input type="email" class="input-control" required>
+                    <input type="email" class="input-control" id="email" required>
                 </div>
                 
                 <div class="input-group">
                     <label>Username</label>
-                    <input type="text" class="input-control" required>
+                    <input type="text" class="input-control" id="username" required>
                 </div>
 
                 <div class="input-group">
                     <label>No. Telepon</label>
-                    <input type="tel" class="input-control" required>
+                    <input type="tel" class="input-control" id="no_hp" required>
                 </div>
 
                 <div class="input-group">
                     <label>Alamat</label>
-                    <input type="text" class="input-control" required>
+                    <input type="text" class="input-control" id="alamat" required>
                 </div>
                 
                 <div class="input-group">
@@ -180,7 +180,7 @@
                 </div>
                 
                 <button type="submit" class="btn-primary">Registrasi</button>
-                <a href="login.html" class="link-text">Sudah punya akun? Login</a>
+                <a href="login_customer.html" class="link-text">Sudah punya akun? Login</a>
             </form>
         </div>
     </div>
@@ -196,6 +196,36 @@
                 iconSpan.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
             }
         }
+    </script>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const nama = document.getElementById('nama').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const no_hp = document.getElementById('no_hp').value.trim();
+            const alamat = document.getElementById('alamat').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const konfirmasi = document.getElementById('reg-confirm-password').value;
+
+            if (password !== konfirmasi) { alert('Konfirmasi password tidak sama.'); return; }
+            try {
+                const res = await fetch('http://localhost:3000/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama, email, username, no_hp, alamat, password })
+                });
+                const data = await res.json();
+                if (!res.ok) { alert(data.message || 'Registrasi gagal.'); return; }
+                localStorage.setItem('serviqo_token', data.token);
+                localStorage.setItem('serviqo_user', JSON.stringify(data.user));
+                alert('Registrasi berhasil! Silakan login.');
+                window.location.href = 'login_customer.html';
+            } catch (err) {
+                alert('Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.');
+            }
+        });
     </script>
 </body>
 </html>
