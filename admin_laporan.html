@@ -7,65 +7,55 @@
     <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <div class="layout">
+    <div class="layout role-admin page-laporan">
         <aside class="sidebar">
             <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
             <nav class="menu">
-                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
-                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
-                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
-                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
-                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
-                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
-                <a href="admin_laporan.html" class="active"><span class="ico">📊</span>Laporan</a>
-                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
-                <div class="sep">Pengaturan</div>
-                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
-                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html" class="active">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
             </nav>
-            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
         </aside>
 
         <main class="main">
             <header class="topbar">
-                <div>
-                    <h1>Laporan</h1>
-                    <p class="sub">Ringkasan kinerja ServiQo yang dihitung langsung dari data API.</p>
-                </div>
                 <div class="who">
-                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
-                    <div class="avatar" id="topbarAvatar">?</div>
-                    <div>
-                        <div class="name" id="topbarName">Memuat...</div>
-                        <div class="role" id="topbarRole">Admin</div>
-                    </div>
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
                 </div>
             </header>
+        <div class="page-head">
+            <h1>Laporan Service Center</h1>
+            <p class="sub">Ringkasan kinerja ServiQo yang dihitung langsung dari data API.</p>
+        </div>
 
-            <div class="card">
-                <h2>Filter Periode</h2>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
-                    <div class="field" style="margin-bottom: 0;">
-                        <label for="dariTanggal">Dari Tanggal</label>
-                        <input type="date" class="input" id="dariTanggal" style="width: 180px;">
-                    </div>
-                    <div class="field" style="margin-bottom: 0;">
-                        <label for="sampaiTanggal">Sampai Tanggal</label>
-                        <input type="date" class="input" id="sampaiTanggal" style="width: 180px;">
-                    </div>
-                    <button class="btn btn-primary" id="terapkanFilterBtn">Terapkan Filter</button>
-                    <button class="btn btn-ghost" id="resetFilterBtn">Reset</button>
-                </div>
-                <p class="muted" style="margin-top: 10px;" id="periodeLabel">Menampilkan semua periode.</p>
+            <div class="filter-section">
+                <label for="dariTanggal">Dari tanggal</label>
+                <input type="date" class="input" id="dariTanggal">
+                <label for="sampaiTanggal">Sampai tanggal</label>
+                <input type="date" class="input" id="sampaiTanggal">
+                <button class="btn-cari" id="terapkanFilterBtn">Cari</button>
+                <button class="btn btn-ghost" id="resetFilterBtn">Reset</button>
             </div>
+            <p class="muted" id="periodeLabel">Menampilkan semua periode.</p>
 
             <div class="card">
                 <h2>Ringkasan Umum</h2>
-                <div class="stat-grid">
-                    <div class="stat"><div class="num" id="statTiket">-</div><div class="lbl">Total Tiket Servis</div></div>
-                    <div class="stat"><div class="num" id="statTransaksi">-</div><div class="lbl">Total Transaksi</div></div>
-                    <div class="stat"><div class="num" id="statNilai">-</div><div class="lbl">Pemasukan</div></div>
-                    <div class="stat"><div class="num" id="statSelesai">-</div><div class="lbl">Tiket Selesai</div></div>
+                <div class="metrics-grid">
+                    <div class="metric-card"><div class="metric-title">Total Tiket Servis</div><div class="metric-value" id="statTiket">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Total Transaksi</div><div class="metric-value" id="statTransaksi">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Pemasukan</div><div class="metric-value" id="statNilai">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Tiket Selesai</div><div class="metric-value" id="statSelesai">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Dibatalkan</div><div class="metric-value" id="statBatal">-</div></div>
                 </div>
             </div>
 
@@ -77,7 +67,7 @@
             </div>
 
             <div class="card">
-                <h2>Konsultasi per Kanal</h2>
+                <h2>Channel Terbanyak</h2>
                 <div id="perKanalWrap">
                     <p class="muted">Memuat laporan...</p>
                 </div>
@@ -128,6 +118,8 @@
             document.getElementById('statTransaksi').textContent = transaksi.length;
             document.getElementById('statNilai').textContent = fmtRp(totalNilai);
             document.getElementById('statSelesai').textContent = selesai;
+            const batal = tiket.filter(t => t.status === 'Dibatalkan').length;
+            document.getElementById('statBatal').textContent = batal;
 
             const perStatus = {};
             tiket.forEach(t => { perStatus[t.status] = (perStatus[t.status] || 0) + 1; });
@@ -142,8 +134,23 @@
             const kanalRows = Object.entries(perKanal).sort((a, b) => b[1] - a[1]);
             const perKanalWrap = document.getElementById('perKanalWrap');
             if (kanalRows.length === 0) perKanalWrap.innerHTML = emptyState('💬', 'Belum ada konsultasi untuk dilaporkan.');
-            else perKanalWrap.innerHTML = '<table class="tbl"><thead><tr><th>Kanal</th><th class="num">Jumlah Konsultasi</th></tr></thead><tbody>' +
-                kanalRows.map(([k, n]) => '<tr><td>' + esc(k) + '</td><td class="num">' + n + '</td></tr>').join('') + '</tbody></table>';
+            else {
+                const totalKanal = konsultasi.length;
+                const kanalColors = { 'WhatsApp': '#31D2F2', 'Instagram': '#F361DC', 'Messenger': '#60AFFF', 'Telepon': '#1A407A' };
+                let accK = 0;
+                const stopsK = kanalRows.map(function (row) {
+                    const from = accK / totalKanal * 100;
+                    accK += row[1];
+                    const to = accK / totalKanal * 100;
+                    return (kanalColors[row[0]] || '#000000') + ' ' + from.toFixed(1) + '% ' + to.toFixed(1) + '%';
+                }).join(', ');
+                perKanalWrap.innerHTML = '<div class="chart-container">' +
+                    '<div class="pie-chart" style="background: conic-gradient(' + stopsK + ')"></div>' +
+                    '<ul class="chart-legend">' +
+                    kanalRows.map(function (row) {
+                        return '<li class="legend-item"><span class="dot" style="background:' + (kanalColors[row[0]] || '#000000') + '"></span><span class="legend-text">' + esc(row[0]) + '</span><span class="legend-val">' + Math.round(row[1] / totalKanal * 100) + '%</span></li>';
+                    }).join('') + '</ul></div>';
+            }
 
             const transaksiWrap = document.getElementById('transaksiWrap');
             if (transaksi.length === 0) transaksiWrap.innerHTML = emptyState('🧾', 'Belum ada transaksi.');

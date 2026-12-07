@@ -7,40 +7,36 @@
     <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <div class="layout">
+    <div class="layout role-admin page-info">
         <aside class="sidebar">
             <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
             <nav class="menu">
-                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
-                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
-                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
-                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
-                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
-                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
-                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
-                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
-                <div class="sep">Pengaturan</div>
-                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
-                <a href="admin_info_service_center.html" class="active"><span class="ico">🏢</span>Info Service Center</a>
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html" class="active">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
             </nav>
-            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
         </aside>
 
         <main class="main">
             <header class="topbar">
-                <div>
-                    <h1>Info Service Center</h1>
-                    <p class="sub">Informasi service center yang ditampilkan kepada pelanggan.</p>
-                </div>
                 <div class="who">
-                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
-                    <div class="avatar" id="topbarAvatar">?</div>
-                    <div>
-                        <div class="name" id="topbarName">Memuat...</div>
-                        <div class="role" id="topbarRole">Admin</div>
-                    </div>
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
                 </div>
             </header>
+        <div class="page-head">
+            <h1>Informasi Service Center</h1>
+            <p class="sub">Informasi service center yang ditampilkan kepada pelanggan.</p>
+        </div>
 
             <div class="card">
                 <h2>Pengaturan Informasi Service Center</h2>
@@ -64,7 +60,7 @@
                             <input type="text" class="input" id="jamCenter" placeholder="Contoh: Senin–Sabtu, 09.00–18.00">
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary">Simpan Informasi</button>
+                    <button type="submit" class="btn btn-save-main">Simpan Informasi</button>
                     <p class="msg" id="infoMsg"></p>
                 </form>
             </div>

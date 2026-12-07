@@ -7,40 +7,36 @@
     <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <div class="layout">
+    <div class="layout role-admin page-tiket-detail">
         <aside class="sidebar">
             <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
             <nav class="menu">
-                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
-                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
-                <a href="admin_data_pelanggan.html"><span class="ico">👥</span>Data Pelanggan</a>
-                <a href="admin_data_tiket.html" class="active"><span class="ico">🎫</span>Data Tiket Servis</a>
-                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
-                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
-                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
-                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
-                <div class="sep">Pengaturan</div>
-                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
-                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html" class="active">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
             </nav>
-            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
         </aside>
 
         <main class="main">
             <header class="topbar">
-                <div>
-                    <h1 id="pageTitle">Detail Tiket Servis</h1>
-                    <p class="sub"><a href="admin_data_tiket.html">&larr; Kembali ke Data Tiket Servis</a></p>
-                </div>
                 <div class="who">
-                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
-                    <div class="avatar" id="topbarAvatar">?</div>
-                    <div>
-                        <div class="name" id="topbarName">Memuat...</div>
-                        <div class="role" id="topbarRole">Admin</div>
-                    </div>
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
                 </div>
             </header>
+        <a class="back-link" href="admin_data_tiket.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Kembali ke Tiket Servis</a>
+        <div class="page-head">
+            <h1 id="pageTitle">Detail Tiket Servis</h1>
+        </div>
 
             <div id="content">
                 <p class="muted">Memuat detail tiket...</p>
@@ -54,7 +50,7 @@
                         <option value="">Memuat daftar teknisi...</option>
                     </select>
                 </div>
-                <button class="btn btn-primary" id="assignBtn">Tugaskan Teknisi</button>
+                <button class="btn btn-update" id="assignBtn">Tugaskan Teknisi</button>
                 <p class="msg" id="assignMsg"></p>
             </div>
 
@@ -66,10 +62,12 @@
                         <select id="statusSelect" class="input">
                             <option value="Dibuat">Dibuat</option>
                             <option value="Ditugaskan">Ditugaskan</option>
+                            <option value="Diagnosis">Diagnosis</option>
                             <option value="Menunggu Persetujuan">Menunggu Persetujuan</option>
                             <option value="Disetujui">Disetujui</option>
                             <option value="Ditolak">Ditolak</option>
                             <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                            <option value="Menunggu Suku Cadang">Menunggu Suku Cadang</option>
                             <option value="Menunggu QC">Menunggu QC</option>
                             <option value="Selesai">Selesai</option>
                             <option value="Dibatalkan">Dibatalkan</option>
@@ -80,7 +78,7 @@
                         <input type="text" class="input" id="statusNote" placeholder="Contoh: Perbaikan selesai, menunggu QC">
                     </div>
                 </div>
-                <button class="btn btn-primary" id="statusBtn">Simpan Status</button>
+                <button class="btn btn-update" id="statusBtn">Simpan Status</button>
                 <p class="msg" id="statusMsg"></p>
             </div>
         </main>
@@ -174,7 +172,7 @@
                     d.qc.map(q => '<tr><td>' + statusPill(q.hasil) + '</td><td>' + esc(q.catatan || '-') + '</td><td>' + fmtDate(q.tanggal) + '</td></tr>').join('') + '</tbody></table>';
                 html += '</div>';
 
-                html += '<div class="card"><h2>Riwayat Status</h2>';
+                html += '<div class="card timeline-card"><h2>Riwayat Status</h2>';
                 if ((d.riwayat_status || []).length === 0) html += emptyState('🕒', 'Belum ada riwayat status.');
                 else html += '<ul class="timeline">' +
                     d.riwayat_status.map(r => '<li><div class="t">' + esc(r.status) + '</div><div class="d">' + esc(r.keterangan || '') + ' — ' + fmtDate(r.tanggal) + '</div></li>').join('') + '</ul>';

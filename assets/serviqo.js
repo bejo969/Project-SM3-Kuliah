@@ -42,16 +42,15 @@ function esc(s) {
 }
 function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 function fmtDate(s) { return s ? String(s).slice(0, 10) : '-'; }
-/* Pil status sesuai Figma: setiap status penting punya warna sendiri supaya
-   mudah dibedakan — Diagnosis ungu, Dalam Perbaikan biru, Menunggu QC teal,
-   Menunggu Suku Cadang oranye; kuning = Menunggu persetujuan, hijau =
-   Selesai/Aktif/Tersedia/Lulus QC, merah = Tidak Tersedia/Tolak. */
+/* Pil status ala file teman: hanya biru/kuning/hijau (plus oranye untuk suku cadang).
+   Diagnosis biru, Dalam Perbaikan biru, Menunggu QC hijau, Menunggu Suku Cadang
+   oranye; kuning = Menunggu persetujuan, hijau = Selesai/Aktif/Tersedia/Lulus QC,
+   merah = Tidak Tersedia/Tolak. */
 function statusPill(status) {
   const s = String(status || '-');
   let cls = 'pill-gray';
-  if (s === 'Diagnosis') cls = 'pill-purple';
+  if (['Diagnosis', 'Dalam Perbaikan', 'Ditugaskan', 'Dibuat'].indexOf(s) !== -1) cls = 'pill-blue';
   else if (s === 'Menunggu QC') cls = 'pill-teal';
-  else if (['Dalam Perbaikan', 'Ditugaskan', 'Dibuat'].indexOf(s) !== -1) cls = 'pill-blue';
   else if (['Menunggu Persetujuan', 'Menunggu', 'Menunggu Pembayaran', 'Menunggu Verifikasi', 'Baru'].indexOf(s) !== -1) cls = 'pill-yellow';
   else if (['Selesai', 'Aktif', 'Tersedia', 'Lulus', 'Lulus QC', 'Disetujui', 'Terverifikasi', 'Dibayar', 'Diterima', 'Dijawab'].indexOf(s) !== -1) cls = 'pill-green';
   else if (s === 'Menunggu Suku Cadang') cls = 'pill-orange';

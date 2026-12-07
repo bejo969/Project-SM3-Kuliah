@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <div class="layout">
+    <div class="layout role-teknisi">
         <aside class="sidebar">
             <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
             <nav class="menu">
@@ -18,55 +18,65 @@
                 <a href="teknisi_suku_cadang.html" class="active"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
                 <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
             </nav>
-            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
         </aside>
         <main class="main">
             <div class="topbar">
-                <div>
-                    <h1>Daftar Permintaan Suku Cadang</h1>
-                    <div class="sub">Stok suku cadang dan pemakaian untuk perbaikan.</div>
-                </div>
                 <div class="who">
-                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
-                    <div class="avatar" id="topbarAvatar">?</div>
-                    <div>
-                        <div class="name" id="topbarName">Memuat...</div>
-                        <div class="role" id="topbarRole">Teknisi</div>
-                    </div>
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
                 </div>
             </div>
+            <div class="content-body">
+            <div class="page-head">
+                <div class="header-section">
+                    <h1 class="page-title">Daftar Permintaan Suku Cadang</h1>
+                    <button class="btn-add-request" id="btnOpenModal" type="button">+ Tambah Permintaan</button>
+                </div>
+                <p class="sub">Stok suku cadang dan pemakaian untuk perbaikan.</p>
+            </div>
 
-            <div class="card">
-                <h2>Stok Suku Cadang</h2>
+
+            <div class="table-container">
                 <div id="stokWrap"><p class="muted">Memuat suku cadang...</p></div>
             </div>
+            <p class="muted" style="margin-top:14px;">Ajukan penambahan stok suku cadang. Pengajuan langsung tercatat dan stok bertambah; pengajuan teknisi tercatat tanpa admin. Pemakaian suku cadang untuk perbaikan dilakukan dari halaman Progres Perbaikan.</p>
 
-            <div class="card">
-                <h2>Pengajuan Pengadaan</h2>
-                <p class="muted" style="margin-bottom:14px;">Ajukan penambahan stok suku cadang. Pengajuan langsung tercatat dan stok bertambah; pengajuan teknisi tercatat tanpa admin. Pemakaian suku cadang untuk perbaikan dilakukan dari halaman Progres Perbaikan.</p>
-                <form id="pengadaanForm">
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="pilihSukuCadang">Suku Cadang</label>
-                            <select id="pilihSukuCadang" class="input" required>
-                                <option value="">— Memuat suku cadang... —</option>
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="jumlahPengadaan">Jumlah</label>
-                            <input type="number" id="jumlahPengadaan" class="input" min="1" value="1" required>
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label for="supplierPengadaan">Supplier</label>
-                        <input type="text" id="supplierPengadaan" class="input" placeholder="Contoh: PT Suku Cadang Jaya">
-                    </div>
-                    <p class="muted" id="stokInfo"></p>
-                    <button type="submit" class="btn btn-primary">Ajukan Pengadaan</button>
-                    <div id="pengadaanMsg" class="msg"></div>
-                </form>
+
             </div>
         </main>
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Pengajuan Pengadaan</h2>
+                <button class="btn-close-modal" id="btnCloseModal" type="button">×</button>
+            </div>
+            <form id="pengadaanForm">
+                <div class="form-group">
+                    <label for="pilihSukuCadang">Suku Cadang</label>
+                    <select id="pilihSukuCadang" required>
+                        <option value="">— Memuat suku cadang... —</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="jumlahPengadaan">Jumlah</label>
+                    <input type="number" id="jumlahPengadaan" min="1" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="supplierPengadaan">Supplier</label>
+                    <input type="text" id="supplierPengadaan" placeholder="Contoh: PT Suku Cadang Jaya">
+                </div>
+                <p class="muted" id="stokInfo"></p>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">Batal</button>
+                    <button type="submit" class="btn-save-request">Ajukan Pengadaan</button>
+                </div>
+                <div id="pengadaanMsg" class="msg"></div>
+            </form>
+        </div>
+    </div>
     </div>
 
     <script src="assets/serviqo.js"></script>
@@ -75,6 +85,15 @@
         fillTopbar('login_teknisi.html', 'Teknisi');
 
         let daftarSukuCadang = [];
+
+        // Modal pengajuan ala file teman.
+        const modalOverlay = document.getElementById('modalOverlay');
+        function openModal() { modalOverlay.classList.add('show'); }
+        function closeModal() { modalOverlay.classList.remove('show'); }
+        document.getElementById('btnOpenModal').addEventListener('click', openModal);
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', function (e) { if (e.target === modalOverlay) closeModal(); });
 
         function isiOpsiSukuCadang() {
             const sel = document.getElementById('pilihSukuCadang');
@@ -127,6 +146,7 @@
                 msg.className = 'msg ok'; msg.textContent = data.message || 'Pengajuan pengadaan berhasil dikirim.';
                 document.getElementById('pengadaanForm').reset();
                 muatStok();
+                closeModal();
             } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
         });
     </script>

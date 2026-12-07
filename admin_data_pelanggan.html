@@ -7,44 +7,41 @@
     <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <div class="layout">
+    <div class="layout role-admin page-pelanggan">
         <aside class="sidebar">
             <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
             <nav class="menu">
-                <a href="dashboard_admin.html"><span class="ico">🏠</span>Dashboard</a>
-                <a href="admin_inbox.html"><span class="ico">💬</span>Omnichannel Inbox</a>
-                <a href="admin_data_pelanggan.html" class="active"><span class="ico">👥</span>Data Pelanggan</a>
-                <a href="admin_data_tiket.html"><span class="ico">🎫</span>Data Tiket Servis</a>
-                <a href="admin_data_teknisi.html"><span class="ico">🔧</span>Data Teknisi</a>
-                <a href="admin_suku_cadang.html"><span class="ico">🧰</span>Daftar Suku Cadang</a>
-                <a href="admin_laporan.html"><span class="ico">📊</span>Laporan</a>
-                <a href="admin_chatbot.html"><span class="ico">🤖</span>Chatbot</a>
-                <div class="sep">Pengaturan</div>
-                <a href="admin_profil.html"><span class="ico">👤</span>Pengaturan Profil</a>
-                <a href="admin_info_service_center.html"><span class="ico">🏢</span>Info Service Center</a>
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html" class="active">Data Pelanggan</a>
+                <a href="admin_data_tiket.html">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
             </nav>
-            <button class="logout-link" id="logoutBtn"><span class="ico">🚪</span>Keluar</button>
         </aside>
 
         <main class="main">
             <header class="topbar">
-                <div>
-                    <h1>Data Pelanggan</h1>
-                    <p class="sub">Semua pelanggan yang terdaftar di ServiQo.</p>
-                </div>
                 <div class="who">
-                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
-                    <div class="avatar" id="topbarAvatar">?</div>
-                    <div>
-                        <div class="name" id="topbarName">Memuat...</div>
-                        <div class="role" id="topbarRole">Admin</div>
-                    </div>
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
                 </div>
             </header>
+        <div class="page-head">
+            <h1>Data Pelanggan</h1>
+            <p class="sub">Semua pelanggan yang terdaftar di ServiQo.</p>
+        </div>
 
-            <div class="card">
+            <div class="card table-card">
                 <h2>Daftar Pelanggan</h2>
                 <p class="muted" style="margin-bottom: 14px;">Nama, email, dan username diambil dari daftar pengguna terdaftar. Jumlah tiket, transaksi, dan konsultasi dihitung dari data yang tercatat untuk masing-masing pelanggan.</p>
+                <div class="search-container"><input type="text" id="searchPelanggan" placeholder="Cari nama atau email..."></div>
                 <div id="pelangganWrap">
                     <p class="muted">Memuat data pelanggan...</p>
                 </div>
@@ -56,6 +53,31 @@
     <script>
         requireAuth('login_admin.html');
         fillTopbar('login_admin.html', 'Admin');
+
+        let allPelanggan = [];
+
+        function renderPelanggan(rows) {
+            const wrap = document.getElementById('pelangganWrap');
+            if (rows.length === 0) {
+                const q = document.getElementById('searchPelanggan').value.trim();
+                wrap.innerHTML = emptyState('👥', q ? 'Tidak ada pelanggan yang cocok dengan pencarian "' + q + '".' : 'Belum ada pelanggan yang terdaftar.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th>Email</th><th>Username</th><th>No. HP</th><th class="num">Jumlah Tiket</th><th class="num">Jumlah Transaksi</th><th class="num">Jumlah Konsultasi</th></tr></thead><tbody>' +
+                rows.map(p =>
+                    '<tr><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.username || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
+                    '<td class="num">' + p.tiket + '</td><td class="num">' + p.transaksi + '</td><td class="num">' + p.konsultasi + '</td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('searchPelanggan').addEventListener('input', function () {
+            const q = this.value.trim().toLowerCase();
+            renderPelanggan(q ? allPelanggan.filter(function (p) {
+                return (p.nama || '').toLowerCase().indexOf(q) !== -1 ||
+                    (p.email || '').toLowerCase().indexOf(q) !== -1 ||
+                    (p.username || '').toLowerCase().indexOf(q) !== -1;
+            }) : allPelanggan);
+        });
         document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
 
         (async () => {
@@ -74,17 +96,8 @@
                 (konsultasiRes.konsultasi || []).forEach(k => { if (map[k.id_user]) map[k.id_user].konsultasi++; });
                 (transaksiRes.transaksi || []).forEach(tr => { if (map[tr.id_user]) map[tr.id_user].transaksi++; });
 
-                const rows = Object.values(map).sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
-                const wrap = document.getElementById('pelangganWrap');
-                if (rows.length === 0) {
-                    wrap.innerHTML = emptyState('👥', 'Belum ada pelanggan yang terdaftar.');
-                    return;
-                }
-                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th>Email</th><th>Username</th><th>No. HP</th><th class="num">Jumlah Tiket</th><th class="num">Jumlah Transaksi</th><th class="num">Jumlah Konsultasi</th></tr></thead><tbody>' +
-                    rows.map(p =>
-                        '<tr><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.username || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
-                        '<td class="num">' + p.tiket + '</td><td class="num">' + p.transaksi + '</td><td class="num">' + p.konsultasi + '</td></tr>'
-                    ).join('') + '</tbody></table>';
+                allPelanggan = Object.values(map).sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+                renderPelanggan(allPelanggan);
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
                 document.getElementById('pelangganWrap').innerHTML =

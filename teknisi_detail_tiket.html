@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <div class="layout">
+    <div class="layout role-teknisi">
         <aside class="sidebar">
             <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
             <nav class="menu">
@@ -18,23 +18,26 @@
                 <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
                 <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
             </nav>
-            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
         </aside>
         <main class="main">
             <div class="topbar">
-                <div>
-                    <h1 id="pageTitle">Detail Tiket</h1>
-                    <div class="sub"><a href="teknisi_tugas.html">&larr; Kembali ke Tugas Servis</a></div>
-                </div>
                 <div class="who">
-                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
-                    <div class="avatar" id="topbarAvatar">?</div>
-                    <div>
-                        <div class="name" id="topbarName">Memuat...</div>
-                        <div class="role" id="topbarRole">Teknisi</div>
-                    </div>
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
                 </div>
             </div>
+            <div class="content-body">
+            <div class="page-head">
+                <a class="back-link" href="teknisi_tugas.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Kembali ke Tugas Servis</a>
+                <div class="detail-header">
+                    <h1 class="page-title" id="pageTitle">Detail Tiket</h1>
+                    <span class="status-badge" id="detailStatusBadge" style="display:none;"></span>
+                </div>
+            </div>
+
 
             <div class="card" id="aksiCard" style="display:none;">
                 <h2>Aksi</h2>
@@ -43,7 +46,7 @@
                     <a class="btn btn-primary" id="linkEstimasi" href="#">Buat Estimasi</a>
                     <button type="button" class="btn btn-ghost" id="btnUpdateStatus">Update Status</button>
                     <a class="btn btn-ghost" id="linkPerbaikan" href="#">Detail Perbaikan</a>
-                    <a class="btn btn-ghost" href="teknisi_persetujuan.html">Persetujuan Customer</a>
+                    <a class="btn btn-orange" href="teknisi_persetujuan.html">Persetujuan Customer</a>
                     <a class="btn btn-ghost" id="linkProgres" href="#">Progres Perbaikan</a>
                 </div>
                 <div id="aksiMsg" class="msg"></div>
@@ -79,6 +82,7 @@
                     <button type="submit" class="btn btn-primary">Simpan Status</button>
                     <div id="statusMsg" class="msg"></div>
                 </form>
+            </div>
             </div>
         </main>
     </div>
@@ -127,7 +131,7 @@
         function tabelEstimasi(list) {
             if (!list || list.length === 0) return emptyState('📝', 'Belum ada estimasi untuk tiket ini.');
             return '<table class="tbl"><thead><tr><th>Diagnosis</th><th>Biaya</th><th>Waktu</th><th>Persetujuan</th></tr></thead><tbody>' +
-                list.map(e => '<tr><td>' + esc(e.hasil_diagnosis || '-') + '</td><td>' + fmtRp(e.biaya) + '</td><td>' + esc(e.waktu_hari == null ? '-' : e.waktu_hari + ' hari') + '</td><td>' + statusPill(e.status_persetujuan) + '</td></tr>').join('') +
+                list.map(e => '<tr><td>' + esc(e.hasil_diagnosis || '-') + '</td><td>' + fmtRp(e.biaya) + '</td><td>' + esc(e.waktu_hari == null ? '-' : e.waktu_hari + ' hari') + '</td><td>' + esc(e.status_persetujuan) + '</td></tr>').join('') +
                 '</tbody></table>';
         }
         function tabelPerbaikan(list) {
@@ -143,13 +147,13 @@
         function tabelQc(list) {
             if (!list || list.length === 0) return emptyState('🔍', 'Belum ada hasil QC untuk tiket ini.');
             return '<table class="tbl"><thead><tr><th>Tanggal</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody>' +
-                list.map(q => '<tr><td>' + fmtDate(q.tanggal) + '</td><td>' + statusPill(q.hasil) + '</td><td>' + esc(q.catatan || '-') + '</td></tr>').join('') +
+                list.map(q => '<tr><td>' + fmtDate(q.tanggal) + '</td><td>' + esc(q.hasil) + '</td><td>' + esc(q.catatan || '-') + '</td></tr>').join('') +
                 '</tbody></table>';
         }
         function tabelBayar(list) {
             if (!list || list.length === 0) return emptyState('💳', 'Belum ada pembayaran untuk tiket ini.');
             return '<table class="tbl"><thead><tr><th>Tanggal</th><th>Metode</th><th class="num">Jumlah</th><th>Status</th></tr></thead><tbody>' +
-                list.map(p => '<tr><td>' + fmtDate(p.tanggal) + '</td><td>' + esc(p.metode || '-') + '</td><td class="num">' + fmtRp(p.jumlah) + '</td><td>' + statusPill(p.status) + '</td></tr>').join('') +
+                list.map(p => '<tr><td>' + fmtDate(p.tanggal) + '</td><td>' + esc(p.metode || '-') + '</td><td class="num">' + fmtRp(p.jumlah) + '</td><td>' + esc(p.status) + '</td></tr>').join('') +
                 '</tbody></table>';
         }
         function timelineRiwayat(list) {
@@ -168,21 +172,26 @@
                 const data = await api('/api/tiket/' + encodeURIComponent(idTiket));
                 const t = data.tiket;
                 document.getElementById('pageTitle').textContent = 'Detail Tiket #' + t.id_tiket;
+                const badge = document.getElementById('detailStatusBadge');
+                badge.textContent = t.status;
+                badge.style.display = '';
                 const p = data.perangkat || {};
                 document.getElementById('content').innerHTML =
-                    '<div class="card"><h2>Informasi Tiket</h2><dl class="kv">' +
+                    '<div class="info-grid">' +
+                    '<div class="info-card"><h3>Informasi Tiket</h3><dl class="kv">' +
                     '<dt>ID Tiket</dt><dd>#' + t.id_tiket + '</dd>' +
-                    '<dt>Status</dt><dd>' + statusPill(t.status) + '</dd>' +
-                    '<dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
+                    '<dt>Status</dt><dd>' + esc(t.status) + '</dd>' +
                     '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
                     '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd>' +
                     '</dl></div>' +
-                    '<div class="card"><h2>Perangkat</h2><dl class="kv">' +
+                    '<div class="info-card"><h3>Perangkat</h3><dl class="kv">' +
                     '<dt>Jenis</dt><dd>' + esc(p.jenis || '-') + '</dd>' +
                     '<dt>Merek</dt><dd>' + esc(p.merek || '-') + '</dd>' +
                     '<dt>Model</dt><dd>' + esc(p.model || '-') + '</dd>' +
                     '<dt>Nomor Seri</dt><dd>' + esc(p.no_seri || '-') + '</dd>' +
                     '</dl></div>' +
+                    '<div class="info-card"><h3>Keluhan</h3><p>' + esc(t.keluhan || '-') + '</p></div>' +
+                    '</div>' +
                     '<div class="card"><h2>Estimasi</h2>' + tabelEstimasi(data.estimasi) + '</div>' +
                     '<div class="card"><h2>Detail Perbaikan</h2>' + tabelPerbaikan(data.detail_perbaikan) + '</div>' +
                     '<div class="card"><h2>Quality Control</h2>' + tabelQc(data.qc) + '</div>' +

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="assets/serviqo.css">
 </head>
 <body>
-    <div class="layout">
+    <div class="layout role-teknisi">
         <aside class="sidebar">
             <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
             <nav class="menu">
@@ -18,78 +18,93 @@
                 <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
                 <a href="teknisi_profil.html" class="active"><span class="ico">👤</span>Profil Saya</a>
             </nav>
-            <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
         </aside>
         <main class="main">
             <div class="topbar">
-                <div>
-                    <h1>Profil Saya</h1>
-                    <div class="sub">Data akun teknisi Anda.</div>
-                </div>
                 <div class="who">
-                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
-                    <div class="avatar" id="topbarAvatar">?</div>
-                    <div>
-                        <div class="name" id="topbarName">Memuat...</div>
-                        <div class="role" id="topbarRole">Teknisi</div>
-                    </div>
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
+                </div>
+            </div>
+            <div class="content-body">
+            <div class="page-head">
+                <h1 class="page-title">Profil Saya</h1>
+                <p class="sub">Kelola informasi akun Anda.</p>
+            </div>
+
+
+            <div class="profile-grid">
+                <div class="card card-photo">
+                    <div class="profile-placeholder" id="fotoPlaceholder">?</div>
+                    <button class="btn-action" id="btnUbahFoto" type="button">Ubah Foto</button>
+                    <p class="muted" id="fotoMsg" style="text-align:center;"></p>
+                </div>
+                <div class="card card-info">
+                    <h3>Informasi Pribadi</h3>
+                    <div id="profilWrap"><p class="muted">Memuat profil...</p></div>
+                    <form id="profilForm">
+                        <div class="form-group">
+                            <label for="fNama">Nama Lengkap</label>
+                            <input id="fNama" type="text" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="fHp">No. HP</label>
+                            <input id="fHp" type="tel">
+                        </div>
+                        <div class="form-group">
+                            <label for="fKeahlian">Keahlian</label>
+                            <input id="fKeahlian" type="text">
+                        </div>
+                        <p class="muted" style="margin-bottom:12px">Email dan username tidak bisa diubah dari sini.</p>
+                        <div class="action-right">
+                            <button class="btn-action" type="submit">Ubah Profil</button>
+                        </div>
+                        <p class="msg" id="profilMsg"></p>
+                    </form>
                 </div>
             </div>
 
-            <div class="card">
-                <h2>Data Akun</h2>
-                <div id="profilWrap"><p class="muted">Memuat profil...</p></div>
-            </div>
-
-            <div class="card">
-                <h2>Ubah Profil</h2>
-                <form id="profilForm">
-                    <div class="field">
-                        <label for="fNama">Nama Lengkap</label>
-                        <input class="input" id="fNama" type="text" required>
-                    </div>
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="fHp">No. HP</label>
-                            <input class="input" id="fHp" type="tel">
-                        </div>
-                        <div class="field">
-                            <label for="fKeahlian">Keahlian</label>
-                            <input class="input" id="fKeahlian" type="text">
-                        </div>
-                    </div>
-                    <p class="muted" style="margin-bottom:12px">Email dan username tidak bisa diubah dari sini.</p>
-                    <button class="btn btn-primary" type="submit">Simpan Profil</button>
-                    <p class="msg" id="profilMsg"></p>
-                </form>
-            </div>
-
-            <div class="card">
-                <h2>Ubah Password</h2>
+            <div class="card card-password">
+                <h3>Ubah Password</h3>
                 <form id="passwordForm">
-                    <div class="field">
-                        <label for="fPassLama">Password Lama</label>
-                        <input class="input" id="fPassLama" type="password" required>
-                    </div>
-                    <div class="form-grid">
-                        <div class="field">
+                    <div class="password-row">
+                        <div class="form-group">
+                            <label for="fPassLama">Password Lama</label>
+                            <div class="password-wrapper">
+                                <input id="fPassLama" type="password" required>
+                                <svg class="toggle-password" onclick="togglePassword('fPassLama', this)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </div>
+                        </div>
+                        <div class="form-group">
                             <label for="fPassBaru">Password Baru (min. 6 karakter)</label>
-                            <input class="input" id="fPassBaru" type="password" required>
-                        </div>
-                        <div class="field">
-                            <label for="fPassKonfirmasi">Konfirmasi Password Baru</label>
-                            <input class="input" id="fPassKonfirmasi" type="password" required>
+                            <div class="password-wrapper">
+                                <input id="fPassBaru" type="password" required>
+                                <svg class="toggle-password" onclick="togglePassword('fPassBaru', this)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </div>
                         </div>
                     </div>
-                    <button class="btn btn-primary" type="submit">Ubah Password</button>
+                    <div class="form-group">
+                        <label for="fPassKonfirmasi">Konfirmasi Password Baru</label>
+                        <div class="password-wrapper">
+                            <input id="fPassKonfirmasi" type="password" required>
+                            <svg class="toggle-password" onclick="togglePassword('fPassKonfirmasi', this)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        </div>
+                    </div>
+                    <div class="action-right">
+                        <button class="btn-action" type="submit">Ubah Password</button>
+                    </div>
                     <p class="msg" id="passwordMsg"></p>
                 </form>
             </div>
 
             <div class="stat-grid">
-                <div class="stat"><div class="num" id="statTotal">-</div><div class="lbl">Total Tugas</div></div>
-                <div class="stat white"><div class="num" id="statAktif">-</div><div class="lbl">Tugas Aktif</div></div>
-                <div class="stat white"><div class="num" id="statSelesai">-</div><div class="lbl">Tugas Selesai</div></div>
+                <div class="stat"><div class="lbl">Total Tugas</div><div class="num" id="statTotal">-</div></div>
+                <div class="stat"><div class="lbl">Tugas Aktif</div><div class="num" id="statAktif">-</div></div>
+                <div class="stat"><div class="lbl">Tugas Selesai</div><div class="num" id="statSelesai">-</div></div>
+            </div>
             </div>
         </main>
     </div>
@@ -111,6 +126,23 @@
             document.getElementById('fNama').value = u.nama || '';
             document.getElementById('fHp').value = u.no_hp || '';
             document.getElementById('fKeahlian').value = u.keahlian || '';
+            document.getElementById('fotoPlaceholder').textContent = String(u.nama || '?').trim().charAt(0).toUpperCase();
+        }
+
+        document.getElementById('btnUbahFoto').addEventListener('click', function () {
+            document.getElementById('fotoMsg').textContent = 'Foto profil belum bisa diubah — belum ada penyimpanan foto di server.';
+        });
+
+        // Ikon mata password ala file teman.
+        function togglePassword(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+            } else {
+                input.type = 'password';
+                icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+            }
         }
 
         document.getElementById('profilForm').addEventListener('submit', async function (e) {
