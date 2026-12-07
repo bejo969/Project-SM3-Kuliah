@@ -71,7 +71,7 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
 .menu { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .menu a {
   display: flex; align-items: center; gap: 11px; padding: 11px 13px; border-radius: 12px;
-  color: #3A4F63; font-size: 14px; font-weight: 500;
+  color: #3A4F63; font-size: 14px; font-weight: 500; white-space: nowrap;
 }
 .menu a:hover { background: var(--bg); text-decoration: none; }
 .menu a.active { background: var(--sky-soft); color: var(--navy); font-weight: 600; }
@@ -115,6 +115,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .pill-yellow { background: var(--yellow-bg); color: var(--yellow); }
 .pill-green { background: var(--green-bg); color: var(--green); }
 .pill-orange { background: var(--orange-bg); color: var(--orange); }
+.pill-purple { background: #EDE3F7; color: #7B2FBE; }
+.pill-teal { background: #D2F0EC; color: #0F766E; }
 .pill-red { background: var(--red-bg); color: var(--red); }
 .pill-gray { background: #E8EDF2; color: #5A6B7C; }
 
@@ -161,14 +163,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .bubble.them { align-self: flex-start; background: #EAF2FB; color: var(--ink); border-bottom-left-radius: 4px; }
 .bubble .time { display: block; font-size: 11px; opacity: .7; margin-top: 4px; }
 
-/* ---------- Donat status & keuangan (dashboard admin) ---------- */
+/* ---------- Pie chart status & keuangan (dashboard admin) ---------- */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .donut-wrap { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
 .donut { width: 150px; height: 150px; border-radius: 50%; flex-shrink: 0; position: relative; background: #E8EDF2; }
-.donut::after { content: ""; position: absolute; inset: 32px; background: #FFF; border-radius: 50%; }
-.donut-center { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; text-align: center; }
-.donut-center .n { font-size: 24px; font-weight: 700; color: var(--navy); line-height: 1.1; }
-.donut-center .l { font-size: 11px; color: var(--muted); }
 .legend { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
 .legend li { display: flex; align-items: center; gap: 9px; }
 .legend .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }

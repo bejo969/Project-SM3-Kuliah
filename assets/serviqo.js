@@ -42,16 +42,19 @@ function esc(s) {
 }
 function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 function fmtDate(s) { return s ? String(s).slice(0, 10) : '-'; }
-/* Pil status sesuai Figma: biru = Dalam Perbaikan/Diagnosis, kuning = Menunggu
-   persetujuan, hijau = Selesai/Aktif/Tersedia/Lulus QC, oranye = Menunggu suku
-   cadang, merah = Tidak Tersedia/Tolak. */
+/* Pil status sesuai Figma: setiap status penting punya warna sendiri supaya
+   mudah dibedakan — Diagnosis ungu, Dalam Perbaikan biru, Menunggu QC teal,
+   Menunggu Suku Cadang oranye; kuning = Menunggu persetujuan, hijau =
+   Selesai/Aktif/Tersedia/Lulus QC, merah = Tidak Tersedia/Tolak. */
 function statusPill(status) {
   const s = String(status || '-');
   let cls = 'pill-gray';
-  if (['Dalam Perbaikan', 'Diagnosis', 'Ditugaskan', 'Dibuat'].indexOf(s) !== -1) cls = 'pill-blue';
+  if (s === 'Diagnosis') cls = 'pill-purple';
+  else if (s === 'Menunggu QC') cls = 'pill-teal';
+  else if (['Dalam Perbaikan', 'Ditugaskan', 'Dibuat'].indexOf(s) !== -1) cls = 'pill-blue';
   else if (['Menunggu Persetujuan', 'Menunggu', 'Menunggu Pembayaran', 'Menunggu Verifikasi', 'Baru'].indexOf(s) !== -1) cls = 'pill-yellow';
   else if (['Selesai', 'Aktif', 'Tersedia', 'Lulus', 'Lulus QC', 'Disetujui', 'Terverifikasi', 'Dibayar', 'Diterima', 'Dijawab'].indexOf(s) !== -1) cls = 'pill-green';
-  else if (['Menunggu Suku Cadang', 'Menunggu QC'].indexOf(s) !== -1) cls = 'pill-orange';
+  else if (s === 'Menunggu Suku Cadang') cls = 'pill-orange';
   else if (['Tidak Tersedia', 'Tidak Lulus', 'Ditolak', 'Dibatalkan', 'Pembayaran Ditolak'].indexOf(s) !== -1) cls = 'pill-red';
   return '<span class="pill ' + cls + '">' + esc(s) + '</span>';
 }

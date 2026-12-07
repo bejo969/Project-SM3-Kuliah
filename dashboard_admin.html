@@ -33,7 +33,7 @@
                     <p class="sub">Ringkasan aktivitas service center hari ini.</p>
                 </div>
                 <div class="who">
-                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔<span class="dot"></span></a>
                     <div class="avatar" id="topbarAvatar">?</div>
                     <div>
                         <div class="name" id="topbarName">Memuat...</div>
@@ -50,9 +50,7 @@
                 <div class="card">
                     <h2>Ringkasan Keuangan (Hari Ini)</h2>
                     <div class="finance-big" id="financeToday">Rp 0</div>
-                    <div class="finance-sub" id="financeTodaySub">Pemasukan hari ini</div>
-                    <div style="height:10px"></div>
-                    <div class="finance-sub">Total Pemasukan (terverifikasi): <strong id="financeTotal">Rp 0</strong></div>
+                    <div class="finance-sub">Total Pemasukan</div>
                     <div class="finance-sub" id="financeChange" style="display:none"></div>
                     <p class="muted" style="margin-top:12px">Dihitung dari transaksi dengan status Terverifikasi.</p>
                 </div>
@@ -80,7 +78,7 @@
             return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         }
 
-        // Diagram Status Tiket (donat CSS conic-gradient, tanpa library).
+        // Diagram Status Tiket (pie chart penuh CSS conic-gradient, tanpa library).
         function renderDonut(rows) {
             const buckets = [
                 { label: 'Tiket Baru', color: '#1E4E8C', count: rows.filter(t => t.status === 'Dibuat').length },
@@ -110,9 +108,7 @@
             }).join(', ');
             wrap.innerHTML =
                 '<div class="donut-wrap">' +
-                '<div class="donut" style="background: conic-gradient(' + stops + ')">' +
-                '<div class="donut-center"><div><div class="n">' + total + '</div><div class="l">Tiket</div></div></div>' +
-                '</div>' +
+                '<div class="donut" style="background: conic-gradient(' + stops + ')"></div>' +
                 '<ul class="legend">' +
                 shown.map(function (b) {
                     return '<li><span class="dot" style="background:' + b.color + '"></span>' + esc(b.label) +
@@ -142,7 +138,6 @@
                 const todayTotal = sumOf(paid.filter(t => String(t.tanggal || '').slice(0, 10) === todayStr));
                 const ydayTotal = sumOf(paid.filter(t => String(t.tanggal || '').slice(0, 10) === ydayStr));
                 document.getElementById('financeToday').textContent = fmtRp(todayTotal);
-                document.getElementById('financeTotal').textContent = fmtRp(sumOf(paid));
                 const chEl = document.getElementById('financeChange');
                 if (ydayTotal > 0) {
                     const pct = Math.round((todayTotal - ydayTotal) / ydayTotal * 100);
@@ -177,9 +172,9 @@
                     if (act.some(function (a) { return a.name.indexOf('Teknisi #') === 0; })) {
                         document.getElementById('techNote').style.display = '';
                     }
-                    techWrap.innerHTML = '<table class="tbl"><thead><tr><th>Teknisi</th><th>Jumlah Tiket</th><th>Status Terakhir</th><th>Terakhir Aktif</th></tr></thead><tbody>' +
+                    techWrap.innerHTML = '<table class="tbl"><thead><tr><th>Teknisi</th><th>Status Terakhir</th><th>Terakhir Aktif</th></tr></thead><tbody>' +
                         act.map(function (a) {
-                            return '<tr><td>' + esc(a.name) + '</td><td>' + a.count + '</td><td>' + statusPill(a.last.status) + '</td><td>' + fmtDate(a.last.tgl_masuk) + '</td></tr>';
+                            return '<tr><td>' + esc(a.name) + '</td><td>' + statusPill(a.last.status) + '</td><td>' + fmtDate(a.last.tgl_masuk) + '</td></tr>';
                         }).join('') + '</tbody></table>';
                 }
 

@@ -27,7 +27,7 @@
                     <div class="sub">Berikut ringkasan tugas dan progress Anda hari ini.</div>
                 </div>
                 <div class="who">
-                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔</a>
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis">🔔<span class="dot"></span></a>
                     <div class="avatar" id="topbarAvatar">?</div>
                     <div>
                         <div class="name" id="topbarName">Memuat...</div>
@@ -39,9 +39,9 @@
             <div class="stat-grid" style="margin-bottom:20px;">
                 <div class="stat"><div class="num" id="statBaru">-</div><div class="lbl">Tiket Baru</div></div>
                 <div class="stat"><div class="num" id="statDiagnosis">-</div><div class="lbl">Diagnosis</div></div>
-                <div class="stat white"><div class="num" id="statMenunggu">-</div><div class="lbl">Menunggu Persetujuan</div></div>
-                <div class="stat white"><div class="num" id="statSukuCadang">-</div><div class="lbl">Menunggu Suku Cadang</div></div>
-                <div class="stat white"><div class="num" id="statPerbaikan">-</div><div class="lbl">Dalam Perbaikan</div></div>
+                <div class="stat"><div class="num" id="statMenunggu">-</div><div class="lbl">Menunggu Persetujuan</div></div>
+                <div class="stat"><div class="num" id="statSukuCadang">-</div><div class="lbl">Menunggu Suku Cadang</div></div>
+                <div class="stat"><div class="num" id="statPerbaikan">-</div><div class="lbl">Dalam Perbaikan</div></div>
             </div>
 
             <div class="card">
@@ -97,9 +97,9 @@
                 if (rows.length === 0) {
                     wrap.innerHTML = emptyState('🔧', 'Belum ada tiket yang di-assign ke Anda.');
                 } else {
-                    wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
+                    wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th></th></tr></thead><tbody>' +
                         rows.map(t =>
-                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_tiket] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_tiket] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td>' +
                             '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
                         ).join('') + '</tbody></table>';
                 }

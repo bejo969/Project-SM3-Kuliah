@@ -47,7 +47,7 @@
             <div style="height:14px"></div>
             <p class="muted" id="tiketEmpty">Memuat tiket...</p>
             <table class="tbl" id="tiketTable" style="display:none">
-                <thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead>
+                <thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Status</th><th></th></tr></thead>
                 <tbody id="tiketBody"></tbody>
             </table>
         </div>
@@ -93,7 +93,7 @@
             const tiket = await api('/api/tiket');
             const listTiket = tiket.tiket || [];
             fillTable('tiketEmpty', 'tiketTable', 'tiketBody', listTiket, t =>
-                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_perangkat] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_perangkat] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + statusPill(t.status) + '</td>' +
                 '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Lihat</a></td></tr>');
 
         } catch (err) {
