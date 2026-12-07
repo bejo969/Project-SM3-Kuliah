@@ -43,6 +43,12 @@
             </header>
 
             <div class="card">
+                <h2>Percakapan Terbaru yang Ditangani Chatbot</h2>
+                <p class="muted" style="margin-bottom:14px">Konsultasi pelanggan terbaru dari database — inilah percakapan yang akan dijawab chatbot.</p>
+                <div id="botChats"><p class="muted">Memuat konsultasi...</p></div>
+            </div>
+
+            <div class="card">
                 <h2>Chat dengan Bot ServiQo</h2>
                 <p class="muted" style="margin-bottom: 16px;">Chatbot demo — belum tersambung ke backend. Balasan dihasilkan otomatis dari skrip lokal.</p>
                 <div class="chat-box" id="chatBox" style="min-height: 240px;">
@@ -61,6 +67,27 @@
         requireAuth('login_admin.html');
         fillTopbar('login_admin.html', 'Admin');
         document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        // Daftar konsultasi terbaru dari database (read-only).
+        (async () => {
+            try {
+                const data = await api('/api/konsultasi');
+                const list = (data.konsultasi || []).slice(0, 5);
+                const wrap = document.getElementById('botChats');
+                if (list.length === 0) {
+                    wrap.innerHTML = emptyState('🤖', 'Belum ada konsultasi masuk.');
+                    return;
+                }
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Kanal</th><th>Pesan</th><th>Status</th><th>Tanggal</th></tr></thead><tbody>' +
+                    list.map(k =>
+                        '<tr><td>' + esc(k.kanal || '-') + '</td><td>' + esc((k.pesan || '-').length > 80 ? (k.pesan || '').slice(0, 80) + '…' : (k.pesan || '-')) + '</td><td>' + statusPill(k.status) + '</td><td>' + fmtDate(k.tanggal) + '</td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('botChats').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
 
         const chatBox = document.getElementById('chatBox');
 
