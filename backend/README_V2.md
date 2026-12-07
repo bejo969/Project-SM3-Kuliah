@@ -1,6 +1,6 @@
 # Backend ServiQo v2 — Sesuai LRS/ERD (19 Tabel)
 
-Backend Node.js + Express + SQLite bawaan Node untuk Project SM3 Kuliah ServiQo.
+Backend Node.js + Express + MySQL (Laragon, database `serviqo`) untuk Project SM3 Kuliah ServiQo.
 Dibuat dari LRS/ERD di `Peoject_LRS.pdf` dan `Peoject_ERD.pdf` — bukan tebakan dari
 frontend saja seperti v1.
 
@@ -28,9 +28,8 @@ frontend saja seperti v1.
 | 18 | Pembayaran_Produk | id_bayar_produk | FK id_transaksi, id_admin. Metode, jumlah, bukti_bayar, status_verifikasi. |
 | 19 | Pengiriman | id_pengiriman | FK id_transaksi. Kurir, no_resi, alamat_kirim, tgl_kirim, tgl_terima. |
 
-Di SQLite, `ENUM` diubah jadi `TEXT CHECK`, `DECIMAL(12,2)` jadi `NUMERIC`,
-`DATETIME`/`DATE` jadi `TEXT` (format ISO). Foreign key ditegakkan dengan
-`PRAGMA foreign_keys = ON` di `db.js`.
+Di MySQL, `ENUM`, `DECIMAL(12,2)`, dan `DATETIME` dipakai langsung sesuai LRS.
+Foreign key ditegakkan oleh MySQL (InnoDB).
 
 ## 2. Penyesuaian dari LRS (penting — jangan dihapus diam-diam)
 
@@ -76,28 +75,27 @@ Biarkan terminal backend tetap jalan selama testing frontend.
 
 | Role | Login | Password |
 |---|---|---|
-| admin | username `adminserviqo` | admin123 |
-| customer | `customer@serviqo.com` atau `customerserviqo` | customer123 |
-| teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | teknisi123 |
+| admin | username `adminserviqo` | 123 |
+| customer | `customer@serviqo.com` atau `customerserviqo` | 123 |
+| teknisi | `teknisi@serviqo.com` atau `teknisiserviqo` | 123 |
 
 Password disimpan sebagai hash bcrypt di database, bukan teks biasa.
 
-## 4. Cara import schema.sql ke MySQL / XAMPP
+## 4. Cara import schema.sql ke MySQL / Laragon
 
-Kalau dosen minta database MySQL (bukan SQLite), file `schema.sql` sudah lengkap:
+Backend Node ini SUDAH memakai MySQL (Laragon, database `serviqo`) — bukan
+SQLite lagi. File `schema.sql` adalah skema yang sama, untuk impor manual:
 
-1. Jalankan Apache + MySQL di XAMPP.
+1. Nyalakan MySQL di Laragon.
 2. Buka phpMyAdmin -> tab **Import** -> pilih `schema.sql` -> **Go**.
    Atau lewat terminal: `mysql -u root < schema.sql`
 3. Database `serviqo` + 19 tabel langsung terbentuk.
 
-**Perhatian:** password seed di `schema.sql` adalah placeholder bcrypt, bukan hash
-valid. Ganti dengan hash bcrypt asli (cara membuat: `node -e "console.log(require('bcryptjs').hashSync('admin123', 10))"`).
-Kalau memakai backend Node ini, tidak perlu import seed dari `schema.sql` — jalankan
-saja `npm run dev`, akun demo langsung bisa login karena `db.js` membuat hash asli.
-
-Untuk memakai MySQL beneran dari backend Node (bukan SQLite), perlu ganti `db.js`
-dengan driver `mysql2` dan ubah query — beri tahu saya kalau dosen mewajibkan itu.
+Password seed di `schema.sql` sudah berupa hash bcrypt asli dari password
+demo `123` untuk ketiga akun demo, jadi langsung bisa dipakai login setelah
+impor. Kalau memakai backend Node ini, tidak perlu import seed dari
+`schema.sql` — jalankan saja `npm run dev`, akun demo langsung bisa login
+karena `db.js` membuat hash asli dan mengisi database otomatis.
 
 ## 5. Daftar endpoint
 
@@ -155,7 +153,7 @@ berhak / bukan milik Anda), 404 (tidak ditemukan), 409 (duplikat / sudah ada).
 ## 6. Contoh alur utama (curl)
 
 Ganti `TOKEN_...` dengan token dari hasil login. Simpan token tiap login, misal:
-`TOKEN_CUST=$(curl -s -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{"emailOrUsername":"customer@serviqo.com","password":"customer123","role":"customer"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")`
+`TOKEN_CUST=$(curl -s -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{"emailOrUsername":"customer@serviqo.com","password":"123","role":"customer"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")`
 
 ### Alur servis: register -> login -> perangkat -> tiket -> assign -> estimasi -> setuju -> perbaikan -> QC -> bayar
 
@@ -168,9 +166,9 @@ curl -X POST localhost:3000/api/auth/register -H "Content-Type: application/json
 curl -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" \
   -d '{"emailOrUsername":"budi@mail.com","password":"rahasia123","role":"customer"}'
 curl -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" \
-  -d '{"emailOrUsername":"adminserviqo","password":"admin123","role":"admin"}'
+  -d '{"emailOrUsername":"adminserviqo","password":"123","role":"admin"}'
 curl -X POST localhost:3000/api/auth/login -H "Content-Type: application/json" \
-  -d '{"emailOrUsername":"teknisi@serviqo.com","password":"teknisi123","role":"teknisi"}'
+  -d '{"emailOrUsername":"teknisi@serviqo.com","password":"123","role":"teknisi"}'
 
 # 3. Customer buat perangkat (id_perangkat = 1)
 curl -X POST localhost:3000/api/perangkat -H "Authorization: Bearer $TOKEN_CUST" -H "Content-Type: application/json" \
@@ -239,7 +237,7 @@ curl -X PATCH localhost:3000/api/pengiriman/1/status -H "Authorization: Bearer $
 
 ## 7. Cara sambung frontend
 
-Frontend HTML lama masih memakai cek hardcoded (`admin123` dll). Ganti dengan
+Frontend HTML lama masih memakai cek hardcoded (`123` dll). Ganti dengan
 `fetch()` ke `http://localhost:3000`. Contoh lengkap per file ada di
 `PANDUAN_FRONTEND.md`. Intinya:
 
@@ -265,9 +263,9 @@ di `localStorage` lalu dikirim di setiap request berikutnya sebagai header
 ```
 serviqo-backend-v2/
 ├── server.js              — semua endpoint (auth, tiket, transaksi, dll)
-├── db.js                  — 19 tabel SQLite + seed akun/produk/suku cadang
-├── schema.sql             — query MySQL lengkap untuk XAMPP/phpMyAdmin
-├── package.json           — express, bcryptjs, jsonwebtoken, cors, dotenv
+├── db.js                  — koneksi MySQL + 19 tabel + migrasi + seed akun/produk/suku cadang
+├── schema.sql             — query MySQL lengkap untuk Laragon/phpMyAdmin (database `serviqo`)
+├── package.json           — express, bcryptjs, jsonwebtoken, cors, dotenv, mysql2
 ├── .env.example           — contoh config (copy jadi .env)
 ├── README_V2.md           — file ini
 └── PANDUAN_FRONTEND.md    — potongan fetch siap tempel per file HTML
