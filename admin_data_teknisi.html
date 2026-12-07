@@ -30,7 +30,7 @@
             <header class="topbar">
                 <div>
                     <h1>Data Teknisi</h1>
-                    <p class="sub">Teknisi yang pernah ditugaskan menangani tiket servis.</p>
+                    <p class="sub">Semua teknisi yang terdaftar di ServiQo beserta beban tugasnya.</p>
                 </div>
                 <div class="who">
                     <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox">🔔</a>
@@ -44,7 +44,7 @@
 
             <div class="card">
                 <h2>Daftar Teknisi</h2>
-                <p class="muted" style="margin-bottom: 14px;">Catatan: nama teknisi tidak tersedia di API saat ini, jadi teknisi ditampilkan berdasarkan ID-nya. Daftar ini diturunkan dari tiket servis yang sudah ditugaskan.</p>
+                <p class="muted" style="margin-bottom: 14px;">Nama, keahlian, dan kontak diambil dari daftar teknisi terdaftar. Jumlah tiket dihitung dari tiket servis yang ditugaskan kepada masing-masing teknisi. Status "Aktif" berarti teknisi sedang menangani tiket yang belum selesai.</p>
                 <div id="teknisiWrap">
                     <p class="muted">Memuat data teknisi...</p>
                 </div>
@@ -60,11 +60,16 @@
 
         (async () => {
             try {
-                const data = await api('/api/tiket');
+                const [teknisiRes, tiketRes] = await Promise.all([
+                    api('/api/teknisi'),
+                    api('/api/tiket')
+                ]);
                 const map = {};
-                (data.tiket || []).forEach(t => {
-                    if (!t.id_teknisi) return;
-                    if (!map[t.id_teknisi]) map[t.id_teknisi] = { id: t.id_teknisi, total: 0, selesai: 0, aktif: 0 };
+                (teknisiRes.teknisi || []).forEach(x => {
+                    map[x.id_teknisi] = { id: x.id_teknisi, nama: x.nama, keahlian: x.keahlian, email: x.email, no_hp: x.no_hp, total: 0, selesai: 0, aktif: 0 };
+                });
+                (tiketRes.tiket || []).forEach(t => {
+                    if (!t.id_teknisi || !map[t.id_teknisi]) return;
                     const p = map[t.id_teknisi];
                     p.total++;
                     if (t.status === 'Selesai') p.selesai++;
@@ -73,13 +78,14 @@
                 const rows = Object.values(map).sort((a, b) => b.total - a.total);
                 const wrap = document.getElementById('teknisiWrap');
                 if (rows.length === 0) {
-                    wrap.innerHTML = emptyState('🔧', 'Belum ada teknisi yang ditugaskan pada tiket mana pun.');
+                    wrap.innerHTML = emptyState('🔧', 'Belum ada teknisi yang terdaftar.');
                     return;
                 }
-                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID Teknisi</th><th>Teknisi</th><th class="num">Tiket Ditugaskan</th><th class="num">Selesai</th><th class="num">Aktif</th></tr></thead><tbody>' +
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Keahlian</th><th>Email</th><th>No. HP</th><th class="num">Tiket Ditugaskan</th><th class="num">Selesai</th><th class="num">Aktif</th><th>Status</th></tr></thead><tbody>' +
                     rows.map(p =>
-                        '<tr><td>#' + p.id + '</td><td>Teknisi #' + p.id + '</td>' +
-                        '<td class="num">' + p.total + '</td><td class="num">' + p.selesai + '</td><td class="num">' + p.aktif + '</td></tr>'
+                        '<tr><td>#' + p.id + '</td><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.keahlian || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
+                        '<td class="num">' + p.total + '</td><td class="num">' + p.selesai + '</td><td class="num">' + p.aktif + '</td>' +
+                        '<td>' + (p.aktif > 0 ? statusPill('Aktif') : '<span class="pill pill-gray">Belum Ada Tugas</span>') + '</td></tr>'
                     ).join('') + '</tbody></table>';
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
