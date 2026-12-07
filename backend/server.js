@@ -70,7 +70,7 @@ async function addNotifikasi(id_tiket, pesan) {
   await db.run('INSERT INTO Notifikasi (id_tiket, pesan, tanggal) VALUES (?, ?, ?)', [id_tiket, pesan, nowSql()]);
 }
 
-const TIKET_STATUS = ['Dibuat', 'Ditugaskan', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Dalam Perbaikan', 'Menunggu QC', 'Selesai', 'Dibatalkan'];
+const TIKET_STATUS = ['Dibuat', 'Ditugaskan', 'Diagnosis', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Dalam Perbaikan', 'Menunggu Suku Cadang', 'Menunggu QC', 'Selesai', 'Dibatalkan'];
 const KANAL = ['WhatsApp', 'Instagram', 'Messenger', 'Telepon'];
 
 // Siapa boleh melihat tiket ini? Admin semua, customer pemiliknya,
@@ -470,7 +470,6 @@ app.get('/api/perangkat/:id', authRequired, async (req, res) => {
   if (req.user.role === 'customer' && row.id_user !== req.user.id) {
     return res.status(403).json({ message: 'Perangkat ini bukan milik Anda.' });
   }
-  if (req.user.role === 'teknisi') return res.status(403).json({ message: 'Teknisi tidak bisa melihat perangkat.' });
   res.json({ perangkat: row });
 });
 
@@ -712,18 +711,20 @@ app.post('/api/tiket/:id/detail-perbaikan', authRequired, requireRole('admin', '
 // ---------------------------------------------------------------------------
 // PENGADAAN
 // ---------------------------------------------------------------------------
-// POST /api/pengadaan — admin beli stok suku cadang, stok otomatis bertambah.
+// POST /api/pengadaan — admin beli stok suku cadang / teknisi mengajukan penambahan stok; stok otomatis bertambah.
+// Pengajuan teknisi dicatat dengan id_admin NULL (id teknisi bukan FK ke Admin, jadi tidak bisa diisi id teknisi).
 // Body: { id_suku_cadang, supplier, jumlah, tanggal? (default hari ini) }
-app.post('/api/pengadaan', authRequired, requireRole('admin'), async (req, res) => {
+app.post('/api/pengadaan', authRequired, requireRole('admin', 'teknisi'), async (req, res) => {
   const { id_suku_cadang, supplier, jumlah, tanggal } = req.body || {};
   if (!id_suku_cadang || !jumlah || isNaN(Number(jumlah)) || Number(jumlah) <= 0) {
     return res.status(400).json({ message: 'id_suku_cadang dan jumlah (> 0) wajib diisi.' });
   }
   const suku = await db.get('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?', [id_suku_cadang]);
   if (!suku) return res.status(404).json({ message: 'Suku cadang tidak ditemukan.' });
+  const idAdmin = req.user.role === 'admin' ? req.user.id : null;
   try {
     const id_pengadaan = await db.transaction(async (tx) => {
-      const result = await tx.run('INSERT INTO Pengadaan (id_suku_cadang, id_admin, supplier, jumlah, tanggal) VALUES (?, ?, ?, ?, ?)', [id_suku_cadang, req.user.id, supplier || null, Number(jumlah), tanggal || today()]);
+      const result = await tx.run('INSERT INTO Pengadaan (id_suku_cadang, id_admin, supplier, jumlah, tanggal) VALUES (?, ?, ?, ?, ?)', [id_suku_cadang, idAdmin, supplier || null, Number(jumlah), tanggal || today()]);
       await tx.run('UPDATE Suku_Cadang SET stok = stok + ? WHERE id_suku_cadang = ?', [Number(jumlah), id_suku_cadang]);
       return result.lastInsertRowid;
     });
@@ -734,7 +735,7 @@ app.post('/api/pengadaan', authRequired, requireRole('admin'), async (req, res) 
   }
 });
 
-app.get('/api/pengadaan', authRequired, requireRole('admin'), async (req, res) => {
+app.get('/api/pengadaan', authRequired, requireRole('admin', 'teknisi'), async (req, res) => {
   const rows = await db.all('SELECT * FROM Pengadaan ORDER BY tanggal DESC, id_pengadaan DESC');
   res.json({ pengadaan: rows });
 });
