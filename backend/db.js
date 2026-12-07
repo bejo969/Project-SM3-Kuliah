@@ -249,19 +249,19 @@ try {
 const seedAdmin = db.prepare(
   'INSERT OR IGNORE INTO Admin (nama, username, email, password) VALUES (?, ?, ?, ?)'
 );
-seedAdmin.run('Admin ServiQo', 'adminserviqo', 'admin@serviqo.com', bcrypt.hashSync('admin123', 10));
+seedAdmin.run('Admin ServiQo', 'adminserviqo', 'admin@serviqo.com', bcrypt.hashSync('123', 10));
 // Admin yang sudah ada dari database lama tetap dapat email demo:
 db.prepare("UPDATE Admin SET email = 'admin@serviqo.com' WHERE username = 'adminserviqo' AND (email IS NULL OR email = '')").run();
 
 const seedUser = db.prepare(
   'INSERT OR IGNORE INTO User (nama, email, password, no_hp, alamat, username) VALUES (?, ?, ?, ?, ?, ?)'
 );
-seedUser.run('Customer Demo', 'customer@serviqo.com', bcrypt.hashSync('customer123', 10), '081234567890', 'Jakarta', 'customerserviqo');
+seedUser.run('Customer', 'customer@serviqo.com', bcrypt.hashSync('123', 10), '081234567890', 'Jakarta', 'customerserviqo');
 
 const seedTeknisi = db.prepare(
   'INSERT OR IGNORE INTO Teknisi (nama, no_hp, keahlian, email, username, password) VALUES (?, ?, ?, ?, ?, ?)'
 );
-seedTeknisi.run('Teknisi ServiQo', '081298765432', 'Umum', 'teknisi@serviqo.com', 'teknisiserviqo', bcrypt.hashSync('teknisi123', 10));
+seedTeknisi.run('Teknisi ServiQo', '081298765432', 'Umum', 'teknisi@serviqo.com', 'teknisiserviqo', bcrypt.hashSync('123', 10));
 
 // ---- Seed contoh produk & suku cadang (untuk tes alur beli/perbaikan) ----
 const seedProduk = db.prepare(
