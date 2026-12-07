@@ -1,8 +1,9 @@
 // server.js — Backend ServiQo v2, sesuai LRS/ERD (19 tabel)
-// Cara jalan: npm install lalu npm run dev
-// API jalan di http://localhost:3000
-// Butuh Node.js 22+ (untuk SQLite bawaan Node, node:sqlite).
+// Cara jalan (Laragon): nyalakan MySQL di Laragon, lalu npm install
+// dan npm run dev. API jalan di http://localhost:3000, database `serviqo`
+// di MySQL localhost:3306 (user root, tanpa password — bisa diubah di .env).
 // Semua endpoint tulis memakai JWT auth (authRequired) + cek role (requireRole).
+// Semua query memakai mysql2/promise (async/await) lewat helper di db.js.
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
@@ -22,6 +23,8 @@ app.use(express.json());
 // Helper
 // ---------------------------------------------------------------------------
 const now = () => new Date().toISOString();
+// Format tanggal untuk kolom DATETIME MySQL ('YYYY-MM-DD HH:MM:SS').
+const nowSql = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
 const today = () => new Date().toISOString().slice(0, 10);
 
 function strip(row, ...keys) {
@@ -60,13 +63,11 @@ function requireRole(...roles) {
 }
 
 // Catat perubahan status tiket + beri notifikasi ke pemilik tiket.
-function addRiwayat(id_tiket, status, keterangan) {
-  db.prepare('INSERT INTO Riwayat_Status (id_tiket, status, tanggal, keterangan) VALUES (?, ?, ?, ?)')
-    .run(id_tiket, status, now(), keterangan || null);
+async function addRiwayat(id_tiket, status, keterangan) {
+  await db.run('INSERT INTO Riwayat_Status (id_tiket, status, tanggal, keterangan) VALUES (?, ?, ?, ?)', [id_tiket, status, nowSql(), keterangan || null]);
 }
-function addNotifikasi(id_tiket, pesan) {
-  db.prepare('INSERT INTO Notifikasi (id_tiket, pesan, tanggal) VALUES (?, ?, ?)')
-    .run(id_tiket, pesan, now());
+async function addNotifikasi(id_tiket, pesan) {
+  await db.run('INSERT INTO Notifikasi (id_tiket, pesan, tanggal) VALUES (?, ?, ?)', [id_tiket, pesan, nowSql()]);
 }
 
 const TIKET_STATUS = ['Dibuat', 'Ditugaskan', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Dalam Perbaikan', 'Menunggu QC', 'Selesai', 'Dibatalkan'];
@@ -82,8 +83,8 @@ function canAccessTiket(req, tiket) {
   return false;
 }
 
-function getTiketOr404(req, res) {
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(req.params.id);
+async function getTiketOr404(req, res) {
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [req.params.id]);
   if (!tiket) {
     res.status(404).json({ message: 'Tiket tidak ditemukan.' });
     return null;
@@ -95,7 +96,7 @@ function getTiketOr404(req, res) {
   return tiket;
 }
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
   res.json({ status: 'ok', app: 'ServiQo backend v2 (LRS 19 tabel)', time: now() });
 });
 
@@ -104,7 +105,7 @@ app.get('/api/health', (req, res) => {
 // ---------------------------------------------------------------------------
 // POST /api/auth/register — daftar User baru (role customer).
 // Body: { nama, email, username, password, no_hp (atau no_telepon), alamat }
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   const { nama, email, username, password, alamat } = req.body || {};
   const no_hp = req.body.no_hp || req.body.no_telepon || null;
 
@@ -120,10 +121,8 @@ app.post('/api/auth/register', (req, res) => {
 
   try {
     const hash = bcrypt.hashSync(password, 10);
-    const result = db.prepare(
-      'INSERT INTO User (nama, email, password, no_hp, alamat, username) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(nama.trim(), email.trim().toLowerCase(), hash, no_hp, alamat || null, username.trim());
-    const row = db.prepare('SELECT * FROM User WHERE id_user = ?').get(result.lastInsertRowid);
+    const result = await db.run('INSERT INTO User (nama, email, password, no_hp, alamat, username) VALUES (?, ?, ?, ?, ?, ?)', [nama.trim(), email.trim().toLowerCase(), hash, no_hp, alamat || null, username.trim()]);
+    const row = await db.get('SELECT * FROM User WHERE id_user = ?', [result.lastInsertRowid]);
     const user = publicUser(row);
     return res.status(201).json({
       message: 'Registrasi berhasil. Silakan login.',
@@ -146,7 +145,7 @@ app.post('/api/auth/register', (req, res) => {
 // ada juga, buat User baru. Username dibuat dari bagian depan email dan
 // dipastikan unik. Password diisi hash acak karena kolom password wajib isi
 // (akun Google tidak login pakai password).
-app.post('/api/auth/google', (req, res) => {
+app.post('/api/auth/google', async (req, res) => {
   const { google_id, email, nama } = req.body || {};
   if (!google_id || !email) {
     return res.status(400).json({ message: 'google_id dan email wajib diisi.' });
@@ -156,13 +155,13 @@ app.post('/api/auth/google', (req, res) => {
     return res.status(400).json({ message: 'Format email tidak valid.' });
   }
   try {
-    let row = db.prepare('SELECT * FROM User WHERE google_id = ?').get(String(google_id));
+    let row = await db.get('SELECT * FROM User WHERE google_id = ?', [String(google_id)]);
     if (!row) {
-      row = db.prepare('SELECT * FROM User WHERE email = ?').get(cleanEmail);
+      row = await db.get('SELECT * FROM User WHERE email = ?', [cleanEmail]);
       if (row) {
         // Akun email sudah ada (daftar manual): tautkan google_id-nya.
-        db.prepare('UPDATE User SET google_id = ? WHERE id_user = ?').run(String(google_id), row.id_user);
-        row = db.prepare('SELECT * FROM User WHERE id_user = ?').get(row.id_user);
+        await db.run('UPDATE User SET google_id = ? WHERE id_user = ?', [String(google_id), row.id_user]);
+        row = await db.get('SELECT * FROM User WHERE id_user = ?', [row.id_user]);
       }
     }
     if (!row) {
@@ -170,15 +169,13 @@ app.post('/api/auth/google', (req, res) => {
       const base = cleanEmail.split('@')[0].replace(/[^a-z0-9._-]/gi, '').toLowerCase() || 'user';
       let username = base;
       let n = 1;
-      while (db.prepare('SELECT 1 FROM User WHERE username = ?').get(username)) {
+      while (await db.get('SELECT 1 FROM User WHERE username = ?', [username])) {
         n += 1;
         username = base + n;
       }
       const hash = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
-      const result = db.prepare(
-        'INSERT INTO User (nama, email, password, google_id, username) VALUES (?, ?, ?, ?, ?)'
-      ).run((nama || cleanEmail.split('@')[0]).trim(), cleanEmail, hash, String(google_id), username);
-      row = db.prepare('SELECT * FROM User WHERE id_user = ?').get(result.lastInsertRowid);
+      const result = await db.run('INSERT INTO User (nama, email, password, google_id, username) VALUES (?, ?, ?, ?, ?)', [(nama || cleanEmail.split('@')[0]).trim(), cleanEmail, hash, String(google_id), username]);
+      row = await db.get('SELECT * FROM User WHERE id_user = ?', [result.lastInsertRowid]);
     }
     const user = publicUser(row);
     return res.json({
@@ -195,7 +192,7 @@ app.post('/api/auth/google', (req, res) => {
 // role=admin -> tabel Admin (pakai email ATAU username, kolom email ERD/LRS v2)
 // role=customer -> tabel User (pakai email ATAU username)
 // role=teknisi -> tabel Teknisi (pakai email ATAU username)
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const { emailOrUsername, password, role } = req.body || {};
 
   if (!emailOrUsername || !password || !role) {
@@ -209,20 +206,20 @@ app.post('/api/auth/login', (req, res) => {
   try {
     // Kalau kredensialnya ada di tabel role LAIN, tolak dengan 403 yang jelas
     // (bukan 401), mis. akun admin mencoba login lewat halaman customer.
-    const otherRole = (() => {
+    const otherRole = await (async () => {
       if (role !== 'admin') {
         const sql = key.includes('@')
           ? 'SELECT 1 FROM Admin WHERE email = ?'
           : 'SELECT 1 FROM Admin WHERE username = ?';
-        if (db.prepare(sql).get(key.toLowerCase())) return 'admin';
+        if (await db.get(sql, [key.toLowerCase()])) return 'admin';
       }
       if (role !== 'customer') {
         const sql = key.includes('@') ? 'SELECT 1 FROM User WHERE email = ?' : 'SELECT 1 FROM User WHERE username = ?';
-        if (db.prepare(sql).get(key.toLowerCase())) return 'customer';
+        if (await db.get(sql, [key.toLowerCase()])) return 'customer';
       }
       if (role !== 'teknisi') {
         const sql = key.includes('@') ? 'SELECT 1 FROM Teknisi WHERE email = ?' : 'SELECT 1 FROM Teknisi WHERE username = ?';
-        if (db.prepare(sql).get(key.toLowerCase())) return 'teknisi';
+        if (await db.get(sql, [key.toLowerCase()])) return 'teknisi';
       }
       return null;
     })();
@@ -236,7 +233,7 @@ app.post('/api/auth/login', (req, res) => {
       const sql = key.includes('@')
         ? 'SELECT * FROM Admin WHERE email = ?'
         : 'SELECT * FROM Admin WHERE username = ?';
-      const row = db.prepare(sql).get(key.toLowerCase());
+      const row = await db.get(sql, [key.toLowerCase()]);
       if (!row || !bcrypt.compareSync(password, row.password)) {
         return res.status(401).json({ message: 'Email/username atau password salah.' });
       }
@@ -252,7 +249,7 @@ app.post('/api/auth/login', (req, res) => {
       const sql = key.includes('@')
         ? 'SELECT * FROM User WHERE email = ?'
         : 'SELECT * FROM User WHERE username = ?';
-      const row = db.prepare(sql).get(key.toLowerCase());
+      const row = await db.get(sql, [key.toLowerCase()]);
       if (!row || !bcrypt.compareSync(password, row.password)) {
         return res.status(401).json({ message: 'Email/username atau password salah.' });
       }
@@ -268,7 +265,7 @@ app.post('/api/auth/login', (req, res) => {
     const sql = key.includes('@')
       ? 'SELECT * FROM Teknisi WHERE email = ?'
       : 'SELECT * FROM Teknisi WHERE username = ?';
-    const row = db.prepare(sql).get(key.toLowerCase());
+    const row = await db.get(sql, [key.toLowerCase()]);
     if (!row || !row.password || !bcrypt.compareSync(password, row.password)) {
       return res.status(401).json({ message: 'Email/username atau password salah.' });
     }
@@ -286,17 +283,16 @@ app.post('/api/auth/login', (req, res) => {
 // POST /api/auth/forgot-password — hanya untuk User (customer).
 // Mode demo: tidak kirim email beneran, token dikembalikan di response
 // supaya bisa dites. Di production, kirim token ini lewat email.
-app.post('/api/auth/forgot-password', (req, res) => {
+app.post('/api/auth/forgot-password', async (req, res) => {
   const { email } = req.body || {};
   if (!email) return res.status(400).json({ message: 'Email wajib diisi.' });
 
-  const row = db.prepare('SELECT * FROM User WHERE email = ?').get(String(email).trim().toLowerCase());
+  const row = await db.get('SELECT * FROM User WHERE email = ?', [String(email).trim().toLowerCase()]);
   if (!row) return res.json({ message: 'Jika email terdaftar, link reset sudah dikirim.' });
 
   const token = crypto.randomBytes(32).toString('hex');
   const expires = Date.now() + 60 * 60 * 1000; // 1 jam
-  db.prepare('UPDATE User SET reset_token = ?, reset_token_expires = ? WHERE id_user = ?')
-    .run(token, expires, row.id_user);
+  await db.run('UPDATE User SET reset_token = ?, reset_token_expires = ? WHERE id_user = ?', [token, expires, row.id_user]);
   return res.json({
     message: 'Link reset dibuat (mode demo, tanpa kirim email).',
     // HAPUS baris reset_token ini kalau sudah pakai kirim email beneran:
@@ -304,27 +300,26 @@ app.post('/api/auth/forgot-password', (req, res) => {
   });
 });
 
-app.post('/api/auth/reset-password', (req, res) => {
+app.post('/api/auth/reset-password', async (req, res) => {
   const { token, newPassword } = req.body || {};
   if (!token || !newPassword || newPassword.length < 6) {
     return res.status(400).json({ message: 'Token dan password baru (min. 6 karakter) wajib diisi.' });
   }
-  const row = db.prepare('SELECT * FROM User WHERE reset_token = ?').get(token);
+  const row = await db.get('SELECT * FROM User WHERE reset_token = ?', [token]);
   if (!row || !row.reset_token_expires || row.reset_token_expires < Date.now()) {
     return res.status(400).json({ message: 'Token reset tidak valid atau sudah kedaluwarsa.' });
   }
   const hash = bcrypt.hashSync(newPassword, 10);
-  db.prepare('UPDATE User SET password = ?, reset_token = NULL, reset_token_expires = NULL WHERE id_user = ?')
-    .run(hash, row.id_user);
+  await db.run('UPDATE User SET password = ?, reset_token = NULL, reset_token_expires = NULL WHERE id_user = ?', [hash, row.id_user]);
   return res.json({ message: 'Password berhasil direset. Silakan login dengan password baru.' });
 });
 
 // GET /api/auth/me — data akun yang sedang login
-app.get('/api/auth/me', authRequired, (req, res) => {
+app.get('/api/auth/me', authRequired, async (req, res) => {
   let row = null;
-  if (req.user.role === 'admin') row = db.prepare('SELECT * FROM Admin WHERE id_admin = ?').get(req.user.id);
-  else if (req.user.role === 'customer') row = db.prepare('SELECT * FROM User WHERE id_user = ?').get(req.user.id);
-  else row = db.prepare('SELECT * FROM Teknisi WHERE id_teknisi = ?').get(req.user.id);
+  if (req.user.role === 'admin') row = await db.get('SELECT * FROM Admin WHERE id_admin = ?', [req.user.id]);
+  else if (req.user.role === 'customer') row = await db.get('SELECT * FROM User WHERE id_user = ?', [req.user.id]);
+  else row = await db.get('SELECT * FROM Teknisi WHERE id_teknisi = ?', [req.user.id]);
   if (!row) return res.status(404).json({ message: 'Akun tidak ditemukan.' });
   const user = req.user.role === 'admin' ? publicAdmin(row)
     : req.user.role === 'customer' ? publicUser(row) : publicTeknisi(row);
@@ -336,34 +331,32 @@ app.get('/api/auth/me', authRequired, (req, res) => {
 // ---------------------------------------------------------------------------
 // POST /api/konsultasi — customer bertanya lewat kanal chat.
 // Body: { kanal: WhatsApp|Instagram|Messenger|Telepon, kontak, pesan }
-app.post('/api/konsultasi', authRequired, requireRole('customer'), (req, res) => {
+app.post('/api/konsultasi', authRequired, requireRole('customer'), async (req, res) => {
   const { kanal, kontak, pesan } = req.body || {};
   if (!kanal || !KANAL.includes(kanal)) {
     return res.status(400).json({ message: 'Kanal harus salah satu: ' + KANAL.join(', ') + '.' });
   }
   if (!pesan) return res.status(400).json({ message: 'Pesan konsultasi wajib diisi.' });
-  const result = db.prepare(
-    'INSERT INTO Konsultasi (id_user, kanal, kontak, pesan, tanggal, status) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(req.user.id, kanal, kontak || null, pesan, now(), 'Baru');
-  const row = db.prepare('SELECT * FROM Konsultasi WHERE id_konsultasi = ?').get(result.lastInsertRowid);
+  const result = await db.run('INSERT INTO Konsultasi (id_user, kanal, kontak, pesan, tanggal, status) VALUES (?, ?, ?, ?, ?, ?)', [req.user.id, kanal, kontak || null, pesan, nowSql(), 'Baru']);
+  const row = await db.get('SELECT * FROM Konsultasi WHERE id_konsultasi = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Konsultasi berhasil dikirim.', konsultasi: row });
 });
 
 // GET /api/konsultasi — admin lihat semua, customer lihat miliknya.
-app.get('/api/konsultasi', authRequired, requireRole('admin', 'customer'), (req, res) => {
+app.get('/api/konsultasi', authRequired, requireRole('admin', 'customer'), async (req, res) => {
   const rows = req.user.role === 'admin'
-    ? db.prepare('SELECT * FROM Konsultasi ORDER BY tanggal DESC').all()
-    : db.prepare('SELECT * FROM Konsultasi WHERE id_user = ? ORDER BY tanggal DESC').all(req.user.id);
+    ? await db.all('SELECT * FROM Konsultasi ORDER BY tanggal DESC')
+    : await db.all('SELECT * FROM Konsultasi WHERE id_user = ? ORDER BY tanggal DESC', [req.user.id]);
   res.json({ konsultasi: rows });
 });
 
 // PATCH /api/konsultasi/:id/status — admin ubah status (mis. Dijawab/Selesai)
-app.patch('/api/konsultasi/:id/status', authRequired, requireRole('admin'), (req, res) => {
+app.patch('/api/konsultasi/:id/status', authRequired, requireRole('admin'), async (req, res) => {
   const { status } = req.body || {};
   if (!status) return res.status(400).json({ message: 'Status wajib diisi.' });
-  const row = db.prepare('SELECT * FROM Konsultasi WHERE id_konsultasi = ?').get(req.params.id);
+  const row = await db.get('SELECT * FROM Konsultasi WHERE id_konsultasi = ?', [req.params.id]);
   if (!row) return res.status(404).json({ message: 'Konsultasi tidak ditemukan.' });
-  db.prepare('UPDATE Konsultasi SET status = ? WHERE id_konsultasi = ?').run(status, req.params.id);
+  await db.run('UPDATE Konsultasi SET status = ? WHERE id_konsultasi = ?', [status, req.params.id]);
   res.json({ message: 'Status konsultasi diperbarui.', konsultasi: { ...row, status } });
 });
 
@@ -372,27 +365,25 @@ app.patch('/api/konsultasi/:id/status', authRequired, requireRole('admin'), (req
 // ---------------------------------------------------------------------------
 // POST /api/perangkat — customer daftarkan perangkatnya.
 // Body: { jenis, merek, model, no_seri }
-app.post('/api/perangkat', authRequired, requireRole('customer'), (req, res) => {
+app.post('/api/perangkat', authRequired, requireRole('customer'), async (req, res) => {
   const { jenis, merek, model, no_seri } = req.body || {};
   if (!jenis) return res.status(400).json({ message: 'Jenis perangkat wajib diisi (mis. Laptop, HP, Printer).' });
-  const result = db.prepare(
-    'INSERT INTO Perangkat (id_user, jenis, merek, model, no_seri) VALUES (?, ?, ?, ?, ?)'
-  ).run(req.user.id, jenis, merek || null, model || null, no_seri || null);
-  const row = db.prepare('SELECT * FROM Perangkat WHERE id_perangkat = ?').get(result.lastInsertRowid);
+  const result = await db.run('INSERT INTO Perangkat (id_user, jenis, merek, model, no_seri) VALUES (?, ?, ?, ?, ?)', [req.user.id, jenis, merek || null, model || null, no_seri || null]);
+  const row = await db.get('SELECT * FROM Perangkat WHERE id_perangkat = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Perangkat berhasil didaftarkan.', perangkat: row });
 });
 
 // GET /api/perangkat — perangkat milik customer yang login
-app.get('/api/perangkat', authRequired, requireRole('customer', 'admin'), (req, res) => {
+app.get('/api/perangkat', authRequired, requireRole('customer', 'admin'), async (req, res) => {
   const rows = req.user.role === 'admin'
-    ? db.prepare('SELECT * FROM Perangkat ORDER BY id_perangkat DESC').all()
-    : db.prepare('SELECT * FROM Perangkat WHERE id_user = ? ORDER BY id_perangkat DESC').all(req.user.id);
+    ? await db.all('SELECT * FROM Perangkat ORDER BY id_perangkat DESC')
+    : await db.all('SELECT * FROM Perangkat WHERE id_user = ? ORDER BY id_perangkat DESC', [req.user.id]);
   res.json({ perangkat: rows });
 });
 
 // GET /api/perangkat/:id
-app.get('/api/perangkat/:id', authRequired, (req, res) => {
-  const row = db.prepare('SELECT * FROM Perangkat WHERE id_perangkat = ?').get(req.params.id);
+app.get('/api/perangkat/:id', authRequired, async (req, res) => {
+  const row = await db.get('SELECT * FROM Perangkat WHERE id_perangkat = ?', [req.params.id]);
   if (!row) return res.status(404).json({ message: 'Perangkat tidak ditemukan.' });
   if (req.user.role === 'customer' && row.id_user !== req.user.id) {
     return res.status(403).json({ message: 'Perangkat ini bukan milik Anda.' });
@@ -406,103 +397,97 @@ app.get('/api/perangkat/:id', authRequired, (req, res) => {
 // ---------------------------------------------------------------------------
 // POST /api/tiket — customer buat tiket dari perangkat miliknya.
 // Body: { id_perangkat, keluhan }
-app.post('/api/tiket', authRequired, requireRole('customer'), (req, res) => {
+app.post('/api/tiket', authRequired, requireRole('customer'), async (req, res) => {
   const { id_perangkat, keluhan } = req.body || {};
   if (!id_perangkat || !keluhan) {
     return res.status(400).json({ message: 'id_perangkat dan keluhan wajib diisi.' });
   }
-  const perangkat = db.prepare('SELECT * FROM Perangkat WHERE id_perangkat = ?').get(id_perangkat);
+  const perangkat = await db.get('SELECT * FROM Perangkat WHERE id_perangkat = ?', [id_perangkat]);
   if (!perangkat) return res.status(404).json({ message: 'Perangkat tidak ditemukan.' });
   if (perangkat.id_user !== req.user.id) {
     return res.status(403).json({ message: 'Perangkat ini bukan milik Anda.' });
   }
-  const result = db.prepare(
-    'INSERT INTO Tiket_Servis (id_user, id_perangkat, keluhan, tgl_masuk, status) VALUES (?, ?, ?, ?, ?)'
-  ).run(req.user.id, id_perangkat, keluhan, now(), 'Dibuat');
+  const result = await db.run('INSERT INTO Tiket_Servis (id_user, id_perangkat, keluhan, tgl_masuk, status) VALUES (?, ?, ?, ?, ?)', [req.user.id, id_perangkat, keluhan, nowSql(), 'Dibuat']);
   const id = result.lastInsertRowid;
-  addRiwayat(id, 'Dibuat', 'Tiket dibuat oleh customer.');
-  addNotifikasi(id, `Tiket servis #${id} dibuat: ${keluhan.slice(0, 80)}`);
-  const row = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(id);
+  await addRiwayat(id, 'Dibuat', 'Tiket dibuat oleh customer.');
+  await addNotifikasi(id, `Tiket servis #${id} dibuat: ${keluhan.slice(0, 80)}`);
+  const row = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [id]);
   res.status(201).json({ message: 'Tiket servis berhasil dibuat.', tiket: row });
 });
 
 // GET /api/tiket — customer: miliknya; teknisi: yang di-assign; admin: semua.
 // Query opsional: ?status=Dibuat
-app.get('/api/tiket', authRequired, (req, res) => {
+app.get('/api/tiket', authRequired, async (req, res) => {
   const { status } = req.query;
   let rows;
   if (req.user.role === 'admin') {
     rows = status
-      ? db.prepare('SELECT * FROM Tiket_Servis WHERE status = ? ORDER BY tgl_masuk DESC').all(status)
-      : db.prepare('SELECT * FROM Tiket_Servis ORDER BY tgl_masuk DESC').all();
+      ? await db.all('SELECT * FROM Tiket_Servis WHERE status = ? ORDER BY tgl_masuk DESC', [status])
+      : await db.all('SELECT * FROM Tiket_Servis ORDER BY tgl_masuk DESC');
   } else if (req.user.role === 'customer') {
     rows = status
-      ? db.prepare('SELECT * FROM Tiket_Servis WHERE id_user = ? AND status = ? ORDER BY tgl_masuk DESC').all(req.user.id, status)
-      : db.prepare('SELECT * FROM Tiket_Servis WHERE id_user = ? ORDER BY tgl_masuk DESC').all(req.user.id);
+      ? await db.all('SELECT * FROM Tiket_Servis WHERE id_user = ? AND status = ? ORDER BY tgl_masuk DESC', [req.user.id, status])
+      : await db.all('SELECT * FROM Tiket_Servis WHERE id_user = ? ORDER BY tgl_masuk DESC', [req.user.id]);
   } else {
     rows = status
-      ? db.prepare('SELECT * FROM Tiket_Servis WHERE id_teknisi = ? AND status = ? ORDER BY tgl_masuk DESC').all(req.user.id, status)
-      : db.prepare('SELECT * FROM Tiket_Servis WHERE id_teknisi = ? ORDER BY tgl_masuk DESC').all(req.user.id);
+      ? await db.all('SELECT * FROM Tiket_Servis WHERE id_teknisi = ? AND status = ? ORDER BY tgl_masuk DESC', [req.user.id, status])
+      : await db.all('SELECT * FROM Tiket_Servis WHERE id_teknisi = ? ORDER BY tgl_masuk DESC', [req.user.id]);
   }
   res.json({ tiket: rows });
 });
 
 // GET /api/tiket/:id — detail lengkap: estimasi, detail perbaikan, QC,
 // riwayat status, pembayaran servis.
-app.get('/api/tiket/:id', authRequired, (req, res) => {
-  const tiket = getTiketOr404(req, res);
+app.get('/api/tiket/:id', authRequired, async (req, res) => {
+  const tiket = await getTiketOr404(req, res);
   if (!tiket) return;
-  const estimasi = db.prepare('SELECT * FROM Estimasi WHERE id_tiket = ? ORDER BY id_estimasi DESC').all(tiket.id_tiket);
-  const detail_perbaikan = db.prepare(
-    `SELECT dp.*, sc.nama AS nama_suku_cadang, sc.harga AS harga_satuan
+  const estimasi = await db.all('SELECT * FROM Estimasi WHERE id_tiket = ? ORDER BY id_estimasi DESC', [tiket.id_tiket]);
+  const detail_perbaikan = await db.all(`SELECT dp.*, sc.nama AS nama_suku_cadang, sc.harga AS harga_satuan
      FROM Detail_Perbaikan dp JOIN Suku_Cadang sc ON sc.id_suku_cadang = dp.id_suku_cadang
-     WHERE dp.id_tiket = ?`
-  ).all(tiket.id_tiket);
-  const qc = db.prepare('SELECT * FROM Quality_Control WHERE id_tiket = ? ORDER BY tanggal DESC').all(tiket.id_tiket);
-  const riwayat = db.prepare('SELECT * FROM Riwayat_Status WHERE id_tiket = ? ORDER BY tanggal ASC').all(tiket.id_tiket);
-  const pembayaran = db.prepare('SELECT * FROM Pembayaran_Servis WHERE id_tiket = ? ORDER BY tanggal DESC').all(tiket.id_tiket);
-  const perangkat = db.prepare('SELECT * FROM Perangkat WHERE id_perangkat = ?').get(tiket.id_perangkat);
+     WHERE dp.id_tiket = ?`, [tiket.id_tiket]);
+  const qc = await db.all('SELECT * FROM Quality_Control WHERE id_tiket = ? ORDER BY tanggal DESC', [tiket.id_tiket]);
+  const riwayat = await db.all('SELECT * FROM Riwayat_Status WHERE id_tiket = ? ORDER BY tanggal ASC', [tiket.id_tiket]);
+  const pembayaran = await db.all('SELECT * FROM Pembayaran_Servis WHERE id_tiket = ? ORDER BY tanggal DESC', [tiket.id_tiket]);
+  const perangkat = await db.get('SELECT * FROM Perangkat WHERE id_perangkat = ?', [tiket.id_perangkat]);
   res.json({ tiket, perangkat, estimasi, detail_perbaikan, qc, riwayat_status: riwayat, pembayaran });
 });
 
 // PATCH /api/tiket/:id/assign — admin tugaskan teknisi.
 // Body: { id_teknisi, id_admin? (default admin yang login) }
-app.patch('/api/tiket/:id/assign', authRequired, requireRole('admin'), (req, res) => {
+app.patch('/api/tiket/:id/assign', authRequired, requireRole('admin'), async (req, res) => {
   const { id_teknisi, id_admin } = req.body || {};
   if (!id_teknisi) return res.status(400).json({ message: 'id_teknisi wajib diisi.' });
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(req.params.id);
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [req.params.id]);
   if (!tiket) return res.status(404).json({ message: 'Tiket tidak ditemukan.' });
-  const teknisi = db.prepare('SELECT * FROM Teknisi WHERE id_teknisi = ?').get(id_teknisi);
+  const teknisi = await db.get('SELECT * FROM Teknisi WHERE id_teknisi = ?', [id_teknisi]);
   if (!teknisi) return res.status(404).json({ message: 'Teknisi tidak ditemukan.' });
   const adminId = id_admin || req.user.id;
   const statusBaru = tiket.status === 'Dibuat' ? 'Ditugaskan' : tiket.status;
-  db.prepare('UPDATE Tiket_Servis SET id_teknisi = ?, id_admin = ?, status = ? WHERE id_tiket = ?')
-    .run(id_teknisi, adminId, statusBaru, tiket.id_tiket);
-  addRiwayat(tiket.id_tiket, statusBaru, `Tiket ditugaskan ke teknisi ${teknisi.nama}.`);
-  addNotifikasi(tiket.id_tiket, `Tiket #${tiket.id_tiket} ditugaskan ke teknisi ${teknisi.nama}.`);
-  const row = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(tiket.id_tiket);
+  await db.run('UPDATE Tiket_Servis SET id_teknisi = ?, id_admin = ?, status = ? WHERE id_tiket = ?', [id_teknisi, adminId, statusBaru, tiket.id_tiket]);
+  await addRiwayat(tiket.id_tiket, statusBaru, `Tiket ditugaskan ke teknisi ${teknisi.nama}.`);
+  await addNotifikasi(tiket.id_tiket, `Tiket #${tiket.id_tiket} ditugaskan ke teknisi ${teknisi.nama}.`);
+  const row = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [tiket.id_tiket]);
   res.json({ message: 'Teknisi berhasil ditugaskan.', tiket: row });
 });
 
 // PATCH /api/tiket/:id/status — admin/teknisi ubah status.
 // Teknisi hanya boleh ubah tiket yang di-assign ke dirinya.
 // Kalau status 'Selesai', tgl_selesai otomatis diisi.
-app.patch('/api/tiket/:id/status', authRequired, requireRole('admin', 'teknisi'), (req, res) => {
+app.patch('/api/tiket/:id/status', authRequired, requireRole('admin', 'teknisi'), async (req, res) => {
   const { status, keterangan } = req.body || {};
   if (!status || !TIKET_STATUS.includes(status)) {
     return res.status(400).json({ message: 'Status harus salah satu: ' + TIKET_STATUS.join(', ') + '.' });
   }
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(req.params.id);
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [req.params.id]);
   if (!tiket) return res.status(404).json({ message: 'Tiket tidak ditemukan.' });
   if (req.user.role === 'teknisi' && tiket.id_teknisi !== req.user.id) {
     return res.status(403).json({ message: 'Tiket ini tidak ditugaskan ke Anda.' });
   }
-  const tgl_selesai = status === 'Selesai' ? now() : tiket.tgl_selesai;
-  db.prepare('UPDATE Tiket_Servis SET status = ?, tgl_selesai = ? WHERE id_tiket = ?')
-    .run(status, tgl_selesai, tiket.id_tiket);
-  addRiwayat(tiket.id_tiket, status, keterangan || `Status diubah menjadi ${status} oleh ${req.user.role}.`);
-  addNotifikasi(tiket.id_tiket, `Status tiket #${tiket.id_tiket} berubah menjadi ${status}.`);
-  const row = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(tiket.id_tiket);
+  const tgl_selesai = status === 'Selesai' ? nowSql() : tiket.tgl_selesai;
+  await db.run('UPDATE Tiket_Servis SET status = ?, tgl_selesai = ? WHERE id_tiket = ?', [status, tgl_selesai, tiket.id_tiket]);
+  await addRiwayat(tiket.id_tiket, status, keterangan || `Status diubah menjadi ${status} oleh ${req.user.role}.`);
+  await addNotifikasi(tiket.id_tiket, `Status tiket #${tiket.id_tiket} berubah menjadi ${status}.`);
+  const row = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [tiket.id_tiket]);
   res.json({ message: 'Status tiket diperbarui.', tiket: row });
 });
 
@@ -511,70 +496,68 @@ app.patch('/api/tiket/:id/status', authRequired, requireRole('admin', 'teknisi')
 // ---------------------------------------------------------------------------
 // POST /api/tiket/:id/estimasi — teknisi (yang di-assign) / admin buat estimasi.
 // Body: { hasil_diagnosis, biaya, waktu_hari }
-app.post('/api/tiket/:id/estimasi', authRequired, requireRole('admin', 'teknisi'), (req, res) => {
+app.post('/api/tiket/:id/estimasi', authRequired, requireRole('admin', 'teknisi'), async (req, res) => {
   const { hasil_diagnosis, biaya, waktu_hari } = req.body || {};
   if (biaya === undefined || biaya === null || isNaN(Number(biaya)) || Number(biaya) < 0) {
     return res.status(400).json({ message: 'Biaya wajib diisi dan harus angka >= 0.' });
   }
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(req.params.id);
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [req.params.id]);
   if (!tiket) return res.status(404).json({ message: 'Tiket tidak ditemukan.' });
   if (req.user.role === 'teknisi' && tiket.id_teknisi !== req.user.id) {
     return res.status(403).json({ message: 'Tiket ini tidak ditugaskan ke Anda.' });
   }
-  const existing = db.prepare('SELECT * FROM Estimasi WHERE id_tiket = ?').get(tiket.id_tiket);
+  const existing = await db.get('SELECT * FROM Estimasi WHERE id_tiket = ?', [tiket.id_tiket]);
   if (existing) return res.status(409).json({ message: 'Estimasi untuk tiket ini sudah ada.' });
-  const result = db.prepare(
-    'INSERT INTO Estimasi (id_tiket, hasil_diagnosis, biaya, waktu_hari, status_persetujuan) VALUES (?, ?, ?, ?, ?)'
-  ).run(tiket.id_tiket, hasil_diagnosis || null, Number(biaya), waktu_hari || null, 'Menunggu');
+  const result = await db.run('INSERT INTO Estimasi (id_tiket, hasil_diagnosis, biaya, waktu_hari, status_persetujuan) VALUES (?, ?, ?, ?, ?)', [tiket.id_tiket, hasil_diagnosis || null, Number(biaya), waktu_hari || null, 'Menunggu']);
   // Status tiket ikut berubah supaya customer tahu ada estimasi menunggu.
   if (tiket.status !== 'Menunggu Persetujuan') {
-    db.prepare('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?').run('Menunggu Persetujuan', tiket.id_tiket);
-    addRiwayat(tiket.id_tiket, 'Menunggu Persetujuan', 'Estimasi biaya dibuat, menunggu persetujuan customer.');
+    await db.run('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?', ['Menunggu Persetujuan', tiket.id_tiket]);
+    await addRiwayat(tiket.id_tiket, 'Menunggu Persetujuan', 'Estimasi biaya dibuat, menunggu persetujuan customer.');
   }
-  addNotifikasi(tiket.id_tiket, `Estimasi untuk tiket #${tiket.id_tiket} sudah dibuat: Rp${Number(biaya).toLocaleString('id-ID')}.`);
-  const row = db.prepare('SELECT * FROM Estimasi WHERE id_estimasi = ?').get(result.lastInsertRowid);
+  await addNotifikasi(tiket.id_tiket, `Estimasi untuk tiket #${tiket.id_tiket} sudah dibuat: Rp${Number(biaya).toLocaleString('id-ID')}.`);
+  const row = await db.get('SELECT * FROM Estimasi WHERE id_estimasi = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Estimasi berhasil dibuat.', estimasi: row });
 });
 
 // GET /api/tiket/:id/estimasi
-app.get('/api/tiket/:id/estimasi', authRequired, (req, res) => {
-  const tiket = getTiketOr404(req, res);
+app.get('/api/tiket/:id/estimasi', authRequired, async (req, res) => {
+  const tiket = await getTiketOr404(req, res);
   if (!tiket) return;
-  const rows = db.prepare('SELECT * FROM Estimasi WHERE id_tiket = ? ORDER BY id_estimasi DESC').all(tiket.id_tiket);
+  const rows = await db.all('SELECT * FROM Estimasi WHERE id_tiket = ? ORDER BY id_estimasi DESC', [tiket.id_tiket]);
   res.json({ estimasi: rows });
 });
 
 // PATCH /api/estimasi/:id/setuju — customer pemilik tiket menyetujui/menolak.
 // Body: { persetujuan: 'Disetujui' | 'Ditolak' }
-app.patch('/api/estimasi/:id/setuju', authRequired, requireRole('customer'), (req, res) => {
+app.patch('/api/estimasi/:id/setuju', authRequired, requireRole('customer'), async (req, res) => {
   const { persetujuan } = req.body || {};
   if (!['Disetujui', 'Ditolak'].includes(persetujuan)) {
     return res.status(400).json({ message: "Persetujuan harus 'Disetujui' atau 'Ditolak'." });
   }
-  const estimasi = db.prepare('SELECT * FROM Estimasi WHERE id_estimasi = ?').get(req.params.id);
+  const estimasi = await db.get('SELECT * FROM Estimasi WHERE id_estimasi = ?', [req.params.id]);
   if (!estimasi) return res.status(404).json({ message: 'Estimasi tidak ditemukan.' });
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(estimasi.id_tiket);
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [estimasi.id_tiket]);
   if (!tiket || tiket.id_user !== req.user.id) {
     return res.status(403).json({ message: 'Estimasi ini bukan milik Anda.' });
   }
-  db.prepare('UPDATE Estimasi SET status_persetujuan = ? WHERE id_estimasi = ?').run(persetujuan, estimasi.id_estimasi);
+  await db.run('UPDATE Estimasi SET status_persetujuan = ? WHERE id_estimasi = ?', [persetujuan, estimasi.id_estimasi]);
   const statusTiket = persetujuan === 'Disetujui' ? 'Disetujui' : 'Ditolak';
-  db.prepare('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?').run(statusTiket, tiket.id_tiket);
-  addRiwayat(tiket.id_tiket, statusTiket, `Customer ${persetujuan === 'Disetujui' ? 'menyetujui' : 'menolak'} estimasi.`);
-  addNotifikasi(tiket.id_tiket, `Estimasi tiket #${tiket.id_tiket} ${persetujuan === 'Disetujui' ? 'disetujui' : 'ditolak'} customer.`);
-  const row = db.prepare('SELECT * FROM Estimasi WHERE id_estimasi = ?').get(estimasi.id_estimasi);
+  await db.run('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?', [statusTiket, tiket.id_tiket]);
+  await addRiwayat(tiket.id_tiket, statusTiket, `Customer ${persetujuan === 'Disetujui' ? 'menyetujui' : 'menolak'} estimasi.`);
+  await addNotifikasi(tiket.id_tiket, `Estimasi tiket #${tiket.id_tiket} ${persetujuan === 'Disetujui' ? 'disetujui' : 'ditolak'} customer.`);
+  const row = await db.get('SELECT * FROM Estimasi WHERE id_estimasi = ?', [estimasi.id_estimasi]);
   res.json({ message: `Estimasi ${persetujuan === 'Disetujui' ? 'disetujui' : 'ditolak'}.`, estimasi: row });
 });
 
 // ---------------------------------------------------------------------------
 // SUKU CADANG
 // ---------------------------------------------------------------------------
-app.get('/api/suku-cadang', authRequired, (req, res) => {
-  const rows = db.prepare('SELECT * FROM Suku_Cadang ORDER BY id_suku_cadang').all();
+app.get('/api/suku-cadang', authRequired, async (req, res) => {
+  const rows = await db.all('SELECT * FROM Suku_Cadang ORDER BY id_suku_cadang');
   res.json({ suku_cadang: rows });
 });
 
-app.post('/api/suku-cadang', authRequired, requireRole('admin'), (req, res) => {
+app.post('/api/suku-cadang', authRequired, requireRole('admin'), async (req, res) => {
   const { nama, harga, stok } = req.body || {};
   if (!nama || harga === undefined || isNaN(Number(harga)) || Number(harga) < 0) {
     return res.status(400).json({ message: 'Nama dan harga (>= 0) wajib diisi.' });
@@ -582,69 +565,65 @@ app.post('/api/suku-cadang', authRequired, requireRole('admin'), (req, res) => {
   if (stok !== undefined && (isNaN(Number(stok)) || Number(stok) < 0)) {
     return res.status(400).json({ message: 'Stok harus angka >= 0.' });
   }
-  const result = db.prepare('INSERT INTO Suku_Cadang (nama, harga, stok) VALUES (?, ?, ?)')
-    .run(nama, Number(harga), stok === undefined ? 0 : Number(stok));
-  const row = db.prepare('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?').get(result.lastInsertRowid);
+  const result = await db.run('INSERT INTO Suku_Cadang (nama, harga, stok) VALUES (?, ?, ?)', [nama, Number(harga), stok === undefined ? 0 : Number(stok)]);
+  const row = await db.get('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Suku cadang berhasil ditambahkan.', suku_cadang: row });
 });
 
 // PATCH /api/suku-cadang/:id/stok — admin. Body: { stok } (nilai akhir)
 // atau { tambah } (delta, bisa negatif asal stok akhir >= 0).
-app.patch('/api/suku-cadang/:id/stok', authRequired, requireRole('admin'), (req, res) => {
+app.patch('/api/suku-cadang/:id/stok', authRequired, requireRole('admin'), async (req, res) => {
   const { stok, tambah } = req.body || {};
-  const row = db.prepare('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?').get(req.params.id);
+  const row = await db.get('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?', [req.params.id]);
   if (!row) return res.status(404).json({ message: 'Suku cadang tidak ditemukan.' });
   let baru;
   if (stok !== undefined) baru = Number(stok);
   else if (tambah !== undefined) baru = row.stok + Number(tambah);
   else return res.status(400).json({ message: 'Kirim { stok } atau { tambah }.' });
   if (isNaN(baru) || baru < 0) return res.status(400).json({ message: 'Stok akhir harus angka >= 0.' });
-  db.prepare('UPDATE Suku_Cadang SET stok = ? WHERE id_suku_cadang = ?').run(baru, row.id_suku_cadang);
+  await db.run('UPDATE Suku_Cadang SET stok = ? WHERE id_suku_cadang = ?', [baru, row.id_suku_cadang]);
   res.json({ message: 'Stok diperbarui.', suku_cadang: { ...row, stok: baru } });
 });
 
 // POST /api/tiket/:id/detail-perbaikan — teknisi/admin pakai suku cadang.
 // Body: { id_suku_cadang, jumlah }. subtotal = harga * jumlah, stok berkurang.
 // Ditolak kalau stok kurang.
-app.post('/api/tiket/:id/detail-perbaikan', authRequired, requireRole('admin', 'teknisi'), (req, res) => {
+app.post('/api/tiket/:id/detail-perbaikan', authRequired, requireRole('admin', 'teknisi'), async (req, res) => {
   const { id_suku_cadang, jumlah } = req.body || {};
   if (!id_suku_cadang || !jumlah || isNaN(Number(jumlah)) || Number(jumlah) <= 0) {
     return res.status(400).json({ message: 'id_suku_cadang dan jumlah (> 0) wajib diisi.' });
   }
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(req.params.id);
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [req.params.id]);
   if (!tiket) return res.status(404).json({ message: 'Tiket tidak ditemukan.' });
   if (req.user.role === 'teknisi' && tiket.id_teknisi !== req.user.id) {
     return res.status(403).json({ message: 'Tiket ini tidak ditugaskan ke Anda.' });
   }
-  const suku = db.prepare('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?').get(id_suku_cadang);
+  const suku = await db.get('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?', [id_suku_cadang]);
   if (!suku) return res.status(404).json({ message: 'Suku cadang tidak ditemukan.' });
   if (suku.stok < Number(jumlah)) {
     return res.status(400).json({ message: `Stok tidak cukup. Stok ${suku.nama} tinggal ${suku.stok}.` });
   }
   const subtotal = Number(suku.harga) * Number(jumlah);
   try {
-    db.exec('BEGIN IMMEDIATE');
-    db.prepare('UPDATE Suku_Cadang SET stok = stok - ? WHERE id_suku_cadang = ?').run(Number(jumlah), id_suku_cadang);
-    const existing = db.prepare('SELECT * FROM Detail_Perbaikan WHERE id_tiket = ? AND id_suku_cadang = ?')
-      .get(tiket.id_tiket, id_suku_cadang);
-    if (existing) {
-      db.prepare('UPDATE Detail_Perbaikan SET jumlah = jumlah + ?, subtotal = subtotal + ? WHERE id_tiket = ? AND id_suku_cadang = ?')
-        .run(Number(jumlah), subtotal, tiket.id_tiket, id_suku_cadang);
-    } else {
-      db.prepare('INSERT INTO Detail_Perbaikan (id_tiket, id_suku_cadang, jumlah, subtotal) VALUES (?, ?, ?, ?)')
-        .run(tiket.id_tiket, id_suku_cadang, Number(jumlah), subtotal);
-    }
-    if (tiket.status === 'Disetujui' || tiket.status === 'Menunggu Persetujuan') {
-      db.prepare('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?').run('Dalam Perbaikan', tiket.id_tiket);
-      addRiwayat(tiket.id_tiket, 'Dalam Perbaikan', 'Perbaikan dimulai, suku cadang dipakai.');
-    }
-    db.exec('COMMIT');
+    // Transaksi MySQL: semua perubahan di satu koneksi khusus (tx).
+    // Riwayat ikut ditulis lewat tx supaya tetap atomik.
+    await db.transaction(async (tx) => {
+      await tx.run('UPDATE Suku_Cadang SET stok = stok - ? WHERE id_suku_cadang = ?', [Number(jumlah), id_suku_cadang]);
+      const existing = await tx.get('SELECT * FROM Detail_Perbaikan WHERE id_tiket = ? AND id_suku_cadang = ?', [tiket.id_tiket, id_suku_cadang]);
+      if (existing) {
+        await tx.run('UPDATE Detail_Perbaikan SET jumlah = jumlah + ?, subtotal = subtotal + ? WHERE id_tiket = ? AND id_suku_cadang = ?', [Number(jumlah), subtotal, tiket.id_tiket, id_suku_cadang]);
+      } else {
+        await tx.run('INSERT INTO Detail_Perbaikan (id_tiket, id_suku_cadang, jumlah, subtotal) VALUES (?, ?, ?, ?)', [tiket.id_tiket, id_suku_cadang, Number(jumlah), subtotal]);
+      }
+      if (tiket.status === 'Disetujui' || tiket.status === 'Menunggu Persetujuan') {
+        await tx.run('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?', ['Dalam Perbaikan', tiket.id_tiket]);
+        await tx.run('INSERT INTO Riwayat_Status (id_tiket, status, tanggal, keterangan) VALUES (?, ?, ?, ?)', [tiket.id_tiket, 'Dalam Perbaikan', nowSql(), 'Perbaikan dimulai, suku cadang dipakai.']);
+      }
+    });
   } catch (err) {
-    try { db.exec('ROLLBACK'); } catch { /* abaikan */ }
     return res.status(500).json({ message: 'Gagal menambah detail perbaikan: ' + err.message });
   }
-  const row = db.prepare('SELECT * FROM Detail_Perbaikan WHERE id_tiket = ? AND id_suku_cadang = ?')
-    .get(tiket.id_tiket, id_suku_cadang);
+  const row = await db.get('SELECT * FROM Detail_Perbaikan WHERE id_tiket = ? AND id_suku_cadang = ?', [tiket.id_tiket, id_suku_cadang]);
   res.status(201).json({ message: 'Suku cadang berhasil ditambahkan ke perbaikan.', detail_perbaikan: row });
 });
 
@@ -653,30 +632,28 @@ app.post('/api/tiket/:id/detail-perbaikan', authRequired, requireRole('admin', '
 // ---------------------------------------------------------------------------
 // POST /api/pengadaan — admin beli stok suku cadang, stok otomatis bertambah.
 // Body: { id_suku_cadang, supplier, jumlah, tanggal? (default hari ini) }
-app.post('/api/pengadaan', authRequired, requireRole('admin'), (req, res) => {
+app.post('/api/pengadaan', authRequired, requireRole('admin'), async (req, res) => {
   const { id_suku_cadang, supplier, jumlah, tanggal } = req.body || {};
   if (!id_suku_cadang || !jumlah || isNaN(Number(jumlah)) || Number(jumlah) <= 0) {
     return res.status(400).json({ message: 'id_suku_cadang dan jumlah (> 0) wajib diisi.' });
   }
-  const suku = db.prepare('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?').get(id_suku_cadang);
+  const suku = await db.get('SELECT * FROM Suku_Cadang WHERE id_suku_cadang = ?', [id_suku_cadang]);
   if (!suku) return res.status(404).json({ message: 'Suku cadang tidak ditemukan.' });
   try {
-    db.exec('BEGIN IMMEDIATE');
-    const result = db.prepare(
-      'INSERT INTO Pengadaan (id_suku_cadang, id_admin, supplier, jumlah, tanggal) VALUES (?, ?, ?, ?, ?)'
-    ).run(id_suku_cadang, req.user.id, supplier || null, Number(jumlah), tanggal || today());
-    db.prepare('UPDATE Suku_Cadang SET stok = stok + ? WHERE id_suku_cadang = ?').run(Number(jumlah), id_suku_cadang);
-    db.exec('COMMIT');
-    const row = db.prepare('SELECT * FROM Pengadaan WHERE id_pengadaan = ?').get(result.lastInsertRowid);
+    const id_pengadaan = await db.transaction(async (tx) => {
+      const result = await tx.run('INSERT INTO Pengadaan (id_suku_cadang, id_admin, supplier, jumlah, tanggal) VALUES (?, ?, ?, ?, ?)', [id_suku_cadang, req.user.id, supplier || null, Number(jumlah), tanggal || today()]);
+      await tx.run('UPDATE Suku_Cadang SET stok = stok + ? WHERE id_suku_cadang = ?', [Number(jumlah), id_suku_cadang]);
+      return result.lastInsertRowid;
+    });
+    const row = await db.get('SELECT * FROM Pengadaan WHERE id_pengadaan = ?', [id_pengadaan]);
     return res.status(201).json({ message: 'Pengadaan berhasil, stok bertambah.', pengadaan: row });
   } catch (err) {
-    try { db.exec('ROLLBACK'); } catch { /* abaikan */ }
     return res.status(500).json({ message: 'Gagal pengadaan: ' + err.message });
   }
 });
 
-app.get('/api/pengadaan', authRequired, requireRole('admin'), (req, res) => {
-  const rows = db.prepare('SELECT * FROM Pengadaan ORDER BY tanggal DESC, id_pengadaan DESC').all();
+app.get('/api/pengadaan', authRequired, requireRole('admin'), async (req, res) => {
+  const rows = await db.all('SELECT * FROM Pengadaan ORDER BY tanggal DESC, id_pengadaan DESC');
   res.json({ pengadaan: rows });
 });
 
@@ -684,35 +661,33 @@ app.get('/api/pengadaan', authRequired, requireRole('admin'), (req, res) => {
 // QUALITY CONTROL
 // ---------------------------------------------------------------------------
 // POST /api/tiket/:id/qc — teknisi/admin. Body: { hasil: Lulus|Tidak Lulus, catatan }
-app.post('/api/tiket/:id/qc', authRequired, requireRole('admin', 'teknisi'), (req, res) => {
+app.post('/api/tiket/:id/qc', authRequired, requireRole('admin', 'teknisi'), async (req, res) => {
   const { hasil, catatan } = req.body || {};
   if (!['Lulus', 'Tidak Lulus'].includes(hasil)) {
     return res.status(400).json({ message: "Hasil harus 'Lulus' atau 'Tidak Lulus'." });
   }
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(req.params.id);
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [req.params.id]);
   if (!tiket) return res.status(404).json({ message: 'Tiket tidak ditemukan.' });
   if (req.user.role === 'teknisi' && tiket.id_teknisi !== req.user.id) {
     return res.status(403).json({ message: 'Tiket ini tidak ditugaskan ke Anda.' });
   }
-  const result = db.prepare(
-    'INSERT INTO Quality_Control (id_tiket, tanggal, hasil, catatan) VALUES (?, ?, ?, ?)'
-  ).run(tiket.id_tiket, now(), hasil, catatan || null);
+  const result = await db.run('INSERT INTO Quality_Control (id_tiket, tanggal, hasil, catatan) VALUES (?, ?, ?, ?)', [tiket.id_tiket, nowSql(), hasil, catatan || null]);
   if (hasil === 'Lulus' && tiket.status !== 'Selesai') {
-    db.prepare('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?').run('Menunggu QC', tiket.id_tiket);
-    addRiwayat(tiket.id_tiket, 'Menunggu QC', 'QC lulus, menunggu penyelesaian tiket.');
+    await db.run('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?', ['Menunggu QC', tiket.id_tiket]);
+    await addRiwayat(tiket.id_tiket, 'Menunggu QC', 'QC lulus, menunggu penyelesaian tiket.');
   } else if (hasil === 'Tidak Lulus') {
-    db.prepare('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?').run('Dalam Perbaikan', tiket.id_tiket);
-    addRiwayat(tiket.id_tiket, 'Dalam Perbaikan', 'QC tidak lulus, perbaikan dilanjutkan.');
+    await db.run('UPDATE Tiket_Servis SET status = ? WHERE id_tiket = ?', ['Dalam Perbaikan', tiket.id_tiket]);
+    await addRiwayat(tiket.id_tiket, 'Dalam Perbaikan', 'QC tidak lulus, perbaikan dilanjutkan.');
   }
-  addNotifikasi(tiket.id_tiket, `QC tiket #${tiket.id_tiket}: ${hasil}.`);
-  const row = db.prepare('SELECT * FROM Quality_Control WHERE id_qc = ?').get(result.lastInsertRowid);
+  await addNotifikasi(tiket.id_tiket, `QC tiket #${tiket.id_tiket}: ${hasil}.`);
+  const row = await db.get('SELECT * FROM Quality_Control WHERE id_qc = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Hasil QC berhasil dicatat.', qc: row });
 });
 
-app.get('/api/tiket/:id/qc', authRequired, (req, res) => {
-  const tiket = getTiketOr404(req, res);
+app.get('/api/tiket/:id/qc', authRequired, async (req, res) => {
+  const tiket = await getTiketOr404(req, res);
   if (!tiket) return;
-  const rows = db.prepare('SELECT * FROM Quality_Control WHERE id_tiket = ? ORDER BY tanggal DESC').all(tiket.id_tiket);
+  const rows = await db.all('SELECT * FROM Quality_Control WHERE id_tiket = ? ORDER BY tanggal DESC', [tiket.id_tiket]);
   res.json({ qc: rows });
 });
 
@@ -721,40 +696,38 @@ app.get('/api/tiket/:id/qc', authRequired, (req, res) => {
 // ---------------------------------------------------------------------------
 // POST /api/tiket/:id/bayar — customer pemilik / admin.
 // Body: { metode, jumlah, status? }
-app.post('/api/tiket/:id/bayar', authRequired, requireRole('customer', 'admin'), (req, res) => {
+app.post('/api/tiket/:id/bayar', authRequired, requireRole('customer', 'admin'), async (req, res) => {
   const { metode, jumlah, status } = req.body || {};
   if (!metode || jumlah === undefined || isNaN(Number(jumlah)) || Number(jumlah) <= 0) {
     return res.status(400).json({ message: 'Metode dan jumlah (> 0) wajib diisi.' });
   }
-  const tiket = db.prepare('SELECT * FROM Tiket_Servis WHERE id_tiket = ?').get(req.params.id);
+  const tiket = await db.get('SELECT * FROM Tiket_Servis WHERE id_tiket = ?', [req.params.id]);
   if (!tiket) return res.status(404).json({ message: 'Tiket tidak ditemukan.' });
   if (req.user.role === 'customer' && tiket.id_user !== req.user.id) {
     return res.status(403).json({ message: 'Tiket ini bukan milik Anda.' });
   }
-  const result = db.prepare(
-    'INSERT INTO Pembayaran_Servis (id_tiket, id_admin, metode, jumlah, tanggal, status) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(tiket.id_tiket, req.user.role === 'admin' ? req.user.id : null, metode, Number(jumlah), now(), status || 'Menunggu Verifikasi');
-  addNotifikasi(tiket.id_tiket, `Pembayaran servis tiket #${tiket.id_tiket} Rp${Number(jumlah).toLocaleString('id-ID')} via ${metode}.`);
-  const row = db.prepare('SELECT * FROM Pembayaran_Servis WHERE id_bayar_servis = ?').get(result.lastInsertRowid);
+  const result = await db.run('INSERT INTO Pembayaran_Servis (id_tiket, id_admin, metode, jumlah, tanggal, status) VALUES (?, ?, ?, ?, ?, ?)', [tiket.id_tiket, req.user.role === 'admin' ? req.user.id : null, metode, Number(jumlah), nowSql(), status || 'Menunggu Verifikasi']);
+  await addNotifikasi(tiket.id_tiket, `Pembayaran servis tiket #${tiket.id_tiket} Rp${Number(jumlah).toLocaleString('id-ID')} via ${metode}.`);
+  const row = await db.get('SELECT * FROM Pembayaran_Servis WHERE id_bayar_servis = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Pembayaran servis berhasil dicatat.', pembayaran: row });
 });
 
-app.get('/api/tiket/:id/bayar', authRequired, (req, res) => {
-  const tiket = getTiketOr404(req, res);
+app.get('/api/tiket/:id/bayar', authRequired, async (req, res) => {
+  const tiket = await getTiketOr404(req, res);
   if (!tiket) return;
-  const rows = db.prepare('SELECT * FROM Pembayaran_Servis WHERE id_tiket = ? ORDER BY tanggal DESC').all(tiket.id_tiket);
+  const rows = await db.all('SELECT * FROM Pembayaran_Servis WHERE id_tiket = ? ORDER BY tanggal DESC', [tiket.id_tiket]);
   res.json({ pembayaran: rows });
 });
 
 // ---------------------------------------------------------------------------
 // PRODUK
 // ---------------------------------------------------------------------------
-app.get('/api/produk', authRequired, (req, res) => {
-  const rows = db.prepare('SELECT * FROM Produk ORDER BY id_produk').all();
+app.get('/api/produk', authRequired, async (req, res) => {
+  const rows = await db.all('SELECT * FROM Produk ORDER BY id_produk');
   res.json({ produk: rows });
 });
 
-app.post('/api/produk', authRequired, requireRole('admin'), (req, res) => {
+app.post('/api/produk', authRequired, requireRole('admin'), async (req, res) => {
   const { nama, kategori, harga, stok, deskripsi } = req.body || {};
   if (!nama || harga === undefined || isNaN(Number(harga)) || Number(harga) < 0) {
     return res.status(400).json({ message: 'Nama dan harga (>= 0) wajib diisi.' });
@@ -762,14 +735,13 @@ app.post('/api/produk', authRequired, requireRole('admin'), (req, res) => {
   if (stok !== undefined && (isNaN(Number(stok)) || Number(stok) < 0)) {
     return res.status(400).json({ message: 'Stok harus angka >= 0.' });
   }
-  const result = db.prepare('INSERT INTO Produk (nama, kategori, harga, stok, deskripsi) VALUES (?, ?, ?, ?, ?)')
-    .run(nama, kategori || null, Number(harga), stok === undefined ? 0 : Number(stok), deskripsi || null);
-  const row = db.prepare('SELECT * FROM Produk WHERE id_produk = ?').get(result.lastInsertRowid);
+  const result = await db.run('INSERT INTO Produk (nama, kategori, harga, stok, deskripsi) VALUES (?, ?, ?, ?, ?)', [nama, kategori || null, Number(harga), stok === undefined ? 0 : Number(stok), deskripsi || null]);
+  const row = await db.get('SELECT * FROM Produk WHERE id_produk = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Produk berhasil ditambahkan.', produk: row });
 });
 
-app.get('/api/produk/:id', authRequired, (req, res) => {
-  const row = db.prepare('SELECT * FROM Produk WHERE id_produk = ?').get(req.params.id);
+app.get('/api/produk/:id', authRequired, async (req, res) => {
+  const row = await db.get('SELECT * FROM Produk WHERE id_produk = ?', [req.params.id]);
   if (!row) return res.status(404).json({ message: 'Produk tidak ditemukan.' });
   res.json({ produk: row });
 });
@@ -780,75 +752,70 @@ app.get('/api/produk/:id', authRequired, (req, res) => {
 // POST /api/transaksi — customer. Body: { items: [{ id_produk, jumlah }] }
 // Total dihitung dari harga produk di database (bukan dari input user),
 // stok dicek dan dikurangi, Detail_Transaksi dibuat per item.
-app.post('/api/transaksi', authRequired, requireRole('customer'), (req, res) => {
+app.post('/api/transaksi', authRequired, requireRole('customer'), async (req, res) => {
   const { items } = req.body || {};
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ message: 'items wajib diisi, contoh: [{ "id_produk": 1, "jumlah": 2 }].' });
   }
   try {
-    db.exec('BEGIN IMMEDIATE');
-    let total = 0;
-    const lines = [];
-    for (const item of items) {
-      const id_produk = item.id_produk;
-      const jumlah = Number(item.jumlah);
-      if (!id_produk || !jumlah || jumlah <= 0) {
-        throw Object.assign(new Error('Setiap item wajib punya id_produk dan jumlah (> 0).'), { status: 400 });
+    // Transaksi MySQL: cek stok, buat Transaksi + Detail_Transaksi, dan
+    // kurangi stok — semuanya di satu koneksi khusus (tx) supaya atomik.
+    const id_transaksi = await db.transaction(async (tx) => {
+      let total = 0;
+      const lines = [];
+      for (const item of items) {
+        const id_produk = item.id_produk;
+        const jumlah = Number(item.jumlah);
+        if (!id_produk || !jumlah || jumlah <= 0) {
+          throw Object.assign(new Error('Setiap item wajib punya id_produk dan jumlah (> 0).'), { status: 400 });
+        }
+        const produk = await tx.get('SELECT * FROM Produk WHERE id_produk = ?', [id_produk]);
+        if (!produk) throw Object.assign(new Error(`Produk id ${id_produk} tidak ditemukan.`), { status: 404 });
+        if (produk.stok < jumlah) {
+          throw Object.assign(new Error(`Stok tidak cukup. Stok ${produk.nama} tinggal ${produk.stok}.`), { status: 400 });
+        }
+        const subtotal = Number(produk.harga) * jumlah;
+        total += subtotal;
+        lines.push({ id_produk, jumlah, harga: Number(produk.harga), subtotal });
       }
-      const produk = db.prepare('SELECT * FROM Produk WHERE id_produk = ?').get(id_produk);
-      if (!produk) throw Object.assign(new Error(`Produk id ${id_produk} tidak ditemukan.`), { status: 404 });
-      if (produk.stok < jumlah) {
-        throw Object.assign(new Error(`Stok tidak cukup. Stok ${produk.nama} tinggal ${produk.stok}.`), { status: 400 });
+      const result = await tx.run('INSERT INTO Transaksi (id_user, tanggal, total, status) VALUES (?, ?, ?, ?)', [req.user.id, nowSql(), total, 'Menunggu Pembayaran']);
+      const id = result.lastInsertRowid;
+      for (const line of lines) {
+        await tx.run('INSERT INTO Detail_Transaksi (id_transaksi, id_produk, jumlah, harga, subtotal) VALUES (?, ?, ?, ?, ?)', [id, line.id_produk, line.jumlah, line.harga, line.subtotal]);
+        await tx.run('UPDATE Produk SET stok = stok - ? WHERE id_produk = ?', [line.jumlah, line.id_produk]);
       }
-      const subtotal = Number(produk.harga) * jumlah;
-      total += subtotal;
-      lines.push({ id_produk, jumlah, harga: Number(produk.harga), subtotal });
-    }
-    const result = db.prepare(
-      'INSERT INTO Transaksi (id_user, tanggal, total, status) VALUES (?, ?, ?, ?)'
-    ).run(req.user.id, now(), total, 'Menunggu Pembayaran');
-    const id_transaksi = result.lastInsertRowid;
-    const insertDetail = db.prepare(
-      'INSERT INTO Detail_Transaksi (id_transaksi, id_produk, jumlah, harga, subtotal) VALUES (?, ?, ?, ?, ?)'
-    );
-    const kurangStok = db.prepare('UPDATE Produk SET stok = stok - ? WHERE id_produk = ?');
-    for (const line of lines) {
-      insertDetail.run(id_transaksi, line.id_produk, line.jumlah, line.harga, line.subtotal);
-      kurangStok.run(line.jumlah, line.id_produk);
-    }
-    db.exec('COMMIT');
-    const row = db.prepare('SELECT * FROM Transaksi WHERE id_transaksi = ?').get(id_transaksi);
-    return res.status(201).json({ message: 'Transaksi berhasil dibuat.', transaksi: row, detail: lines });
+      // Kembalikan id + detail supaya respons tetap sama seperti sebelumnya.
+      return { id, lines };
+    });
+    const row = await db.get('SELECT * FROM Transaksi WHERE id_transaksi = ?', [id_transaksi.id]);
+    return res.status(201).json({ message: 'Transaksi berhasil dibuat.', transaksi: row, detail: id_transaksi.lines });
   } catch (err) {
-    try { db.exec('ROLLBACK'); } catch { /* abaikan */ }
     if (err.status) return res.status(err.status).json({ message: err.message });
     return res.status(500).json({ message: 'Gagal membuat transaksi: ' + err.message });
   }
 });
 
 // GET /api/transaksi — customer: miliknya; admin: semua.
-app.get('/api/transaksi', authRequired, requireRole('customer', 'admin'), (req, res) => {
+app.get('/api/transaksi', authRequired, requireRole('customer', 'admin'), async (req, res) => {
   const rows = req.user.role === 'admin'
-    ? db.prepare('SELECT * FROM Transaksi ORDER BY tanggal DESC').all()
-    : db.prepare('SELECT * FROM Transaksi WHERE id_user = ? ORDER BY tanggal DESC').all(req.user.id);
+    ? await db.all('SELECT * FROM Transaksi ORDER BY tanggal DESC')
+    : await db.all('SELECT * FROM Transaksi WHERE id_user = ? ORDER BY tanggal DESC', [req.user.id]);
   res.json({ transaksi: rows });
 });
 
 // GET /api/transaksi/:id — detail + pembayaran produk + pengiriman
-app.get('/api/transaksi/:id', authRequired, (req, res) => {
-  const row = db.prepare('SELECT * FROM Transaksi WHERE id_transaksi = ?').get(req.params.id);
+app.get('/api/transaksi/:id', authRequired, async (req, res) => {
+  const row = await db.get('SELECT * FROM Transaksi WHERE id_transaksi = ?', [req.params.id]);
   if (!row) return res.status(404).json({ message: 'Transaksi tidak ditemukan.' });
   if (req.user.role === 'customer' && row.id_user !== req.user.id) {
     return res.status(403).json({ message: 'Transaksi ini bukan milik Anda.' });
   }
   if (req.user.role === 'teknisi') return res.status(403).json({ message: 'Teknisi tidak bisa melihat transaksi.' });
-  const detail = db.prepare(
-    `SELECT dt.*, p.nama AS nama_produk
+  const detail = await db.all(`SELECT dt.*, p.nama AS nama_produk
      FROM Detail_Transaksi dt JOIN Produk p ON p.id_produk = dt.id_produk
-     WHERE dt.id_transaksi = ?`
-  ).all(row.id_transaksi);
-  const pembayaran = db.prepare('SELECT * FROM Pembayaran_Produk WHERE id_transaksi = ? ORDER BY tanggal DESC').all(row.id_transaksi);
-  const pengiriman = db.prepare('SELECT * FROM Pengiriman WHERE id_transaksi = ? ORDER BY id_pengiriman DESC').all(row.id_transaksi);
+     WHERE dt.id_transaksi = ?`, [row.id_transaksi]);
+  const pembayaran = await db.all('SELECT * FROM Pembayaran_Produk WHERE id_transaksi = ? ORDER BY tanggal DESC', [row.id_transaksi]);
+  const pengiriman = await db.all('SELECT * FROM Pengiriman WHERE id_transaksi = ? ORDER BY id_pengiriman DESC', [row.id_transaksi]);
   res.json({ transaksi: row, detail, pembayaran, pengiriman });
 });
 
@@ -857,36 +824,33 @@ app.get('/api/transaksi/:id', authRequired, (req, res) => {
 // ---------------------------------------------------------------------------
 // POST /api/transaksi/:id/bayar — customer pemilik.
 // Body: { metode, jumlah, bukti_bayar? (nama file / URL bukti) }
-app.post('/api/transaksi/:id/bayar', authRequired, requireRole('customer'), (req, res) => {
+app.post('/api/transaksi/:id/bayar', authRequired, requireRole('customer'), async (req, res) => {
   const { metode, jumlah, bukti_bayar } = req.body || {};
   if (!metode || jumlah === undefined || isNaN(Number(jumlah)) || Number(jumlah) <= 0) {
     return res.status(400).json({ message: 'Metode dan jumlah (> 0) wajib diisi.' });
   }
-  const trx = db.prepare('SELECT * FROM Transaksi WHERE id_transaksi = ?').get(req.params.id);
+  const trx = await db.get('SELECT * FROM Transaksi WHERE id_transaksi = ?', [req.params.id]);
   if (!trx) return res.status(404).json({ message: 'Transaksi tidak ditemukan.' });
   if (trx.id_user !== req.user.id) return res.status(403).json({ message: 'Transaksi ini bukan milik Anda.' });
-  const result = db.prepare(
-    'INSERT INTO Pembayaran_Produk (id_transaksi, id_admin, metode, jumlah, bukti_bayar, tanggal, status_verifikasi) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  ).run(trx.id_transaksi, null, metode, Number(jumlah), bukti_bayar || null, now(), 'Menunggu');
-  const row = db.prepare('SELECT * FROM Pembayaran_Produk WHERE id_bayar_produk = ?').get(result.lastInsertRowid);
+  const result = await db.run('INSERT INTO Pembayaran_Produk (id_transaksi, id_admin, metode, jumlah, bukti_bayar, tanggal, status_verifikasi) VALUES (?, ?, ?, ?, ?, ?, ?)', [trx.id_transaksi, null, metode, Number(jumlah), bukti_bayar || null, nowSql(), 'Menunggu']);
+  const row = await db.get('SELECT * FROM Pembayaran_Produk WHERE id_bayar_produk = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Pembayaran produk berhasil dicatat, menunggu verifikasi admin.', pembayaran: row });
 });
 
 // PATCH /api/bayar-produk/:id/verifikasi — admin.
 // Body: { status_verifikasi: 'Terverifikasi' | 'Ditolak' }
-app.patch('/api/bayar-produk/:id/verifikasi', authRequired, requireRole('admin'), (req, res) => {
+app.patch('/api/bayar-produk/:id/verifikasi', authRequired, requireRole('admin'), async (req, res) => {
   const { status_verifikasi } = req.body || {};
   if (!['Terverifikasi', 'Ditolak'].includes(status_verifikasi)) {
     return res.status(400).json({ message: "status_verifikasi harus 'Terverifikasi' atau 'Ditolak'." });
   }
-  const row = db.prepare('SELECT * FROM Pembayaran_Produk WHERE id_bayar_produk = ?').get(req.params.id);
+  const row = await db.get('SELECT * FROM Pembayaran_Produk WHERE id_bayar_produk = ?', [req.params.id]);
   if (!row) return res.status(404).json({ message: 'Pembayaran tidak ditemukan.' });
-  db.prepare('UPDATE Pembayaran_Produk SET status_verifikasi = ?, id_admin = ? WHERE id_bayar_produk = ?')
-    .run(status_verifikasi, req.user.id, row.id_bayar_produk);
+  await db.run('UPDATE Pembayaran_Produk SET status_verifikasi = ?, id_admin = ? WHERE id_bayar_produk = ?', [status_verifikasi, req.user.id, row.id_bayar_produk]);
   // Status transaksi ikut berubah supaya customer tahu hasilnya.
   const statusTrx = status_verifikasi === 'Terverifikasi' ? 'Terverifikasi' : 'Pembayaran Ditolak';
-  db.prepare('UPDATE Transaksi SET status = ? WHERE id_transaksi = ?').run(statusTrx, row.id_transaksi);
-  const updated = db.prepare('SELECT * FROM Pembayaran_Produk WHERE id_bayar_produk = ?').get(row.id_bayar_produk);
+  await db.run('UPDATE Transaksi SET status = ? WHERE id_transaksi = ?', [statusTrx, row.id_transaksi]);
+  const updated = await db.get('SELECT * FROM Pembayaran_Produk WHERE id_bayar_produk = ?', [row.id_bayar_produk]);
   res.json({ message: `Pembayaran ${status_verifikasi === 'Terverifikasi' ? 'terverifikasi' : 'ditolak'}.`, pembayaran: updated });
 });
 
@@ -895,33 +859,30 @@ app.patch('/api/bayar-produk/:id/verifikasi', authRequired, requireRole('admin')
 // ---------------------------------------------------------------------------
 // POST /api/transaksi/:id/pengiriman — admin.
 // Body: { kurir, no_resi, alamat_kirim, tgl_kirim? (default hari ini) }
-app.post('/api/transaksi/:id/pengiriman', authRequired, requireRole('admin'), (req, res) => {
+app.post('/api/transaksi/:id/pengiriman', authRequired, requireRole('admin'), async (req, res) => {
   const { kurir, no_resi, alamat_kirim, tgl_kirim } = req.body || {};
   if (!kurir || !alamat_kirim) {
     return res.status(400).json({ message: 'Kurir dan alamat_kirim wajib diisi.' });
   }
-  const trx = db.prepare('SELECT * FROM Transaksi WHERE id_transaksi = ?').get(req.params.id);
+  const trx = await db.get('SELECT * FROM Transaksi WHERE id_transaksi = ?', [req.params.id]);
   if (!trx) return res.status(404).json({ message: 'Transaksi tidak ditemukan.' });
-  const existing = db.prepare('SELECT * FROM Pengiriman WHERE id_transaksi = ?').get(trx.id_transaksi);
+  const existing = await db.get('SELECT * FROM Pengiriman WHERE id_transaksi = ?', [trx.id_transaksi]);
   if (existing) return res.status(409).json({ message: 'Pengiriman untuk transaksi ini sudah ada.' });
-  const result = db.prepare(
-    'INSERT INTO Pengiriman (id_transaksi, kurir, no_resi, alamat_kirim, tgl_kirim, status) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(trx.id_transaksi, kurir, no_resi || null, alamat_kirim, tgl_kirim || today(), 'Dikirim');
-  const row = db.prepare('SELECT * FROM Pengiriman WHERE id_pengiriman = ?').get(result.lastInsertRowid);
+  const result = await db.run('INSERT INTO Pengiriman (id_transaksi, kurir, no_resi, alamat_kirim, tgl_kirim, status) VALUES (?, ?, ?, ?, ?, ?)', [trx.id_transaksi, kurir, no_resi || null, alamat_kirim, tgl_kirim || today(), 'Dikirim']);
+  const row = await db.get('SELECT * FROM Pengiriman WHERE id_pengiriman = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Pengiriman berhasil dibuat.', pengiriman: row });
 });
 
 // PATCH /api/pengiriman/:id/status — admin.
 // Body: { status } — kalau 'Diterima', tgl_terima otomatis diisi hari ini.
-app.patch('/api/pengiriman/:id/status', authRequired, requireRole('admin'), (req, res) => {
+app.patch('/api/pengiriman/:id/status', authRequired, requireRole('admin'), async (req, res) => {
   const { status } = req.body || {};
   if (!status) return res.status(400).json({ message: 'Status wajib diisi.' });
-  const row = db.prepare('SELECT * FROM Pengiriman WHERE id_pengiriman = ?').get(req.params.id);
+  const row = await db.get('SELECT * FROM Pengiriman WHERE id_pengiriman = ?', [req.params.id]);
   if (!row) return res.status(404).json({ message: 'Pengiriman tidak ditemukan.' });
   const tgl_terima = status === 'Diterima' ? today() : row.tgl_terima;
-  db.prepare('UPDATE Pengiriman SET status = ?, tgl_terima = ? WHERE id_pengiriman = ?')
-    .run(status, tgl_terima, row.id_pengiriman);
-  const updated = db.prepare('SELECT * FROM Pengiriman WHERE id_pengiriman = ?').get(row.id_pengiriman);
+  await db.run('UPDATE Pengiriman SET status = ?, tgl_terima = ? WHERE id_pengiriman = ?', [status, tgl_terima, row.id_pengiriman]);
+  const updated = await db.get('SELECT * FROM Pengiriman WHERE id_pengiriman = ?', [row.id_pengiriman]);
   res.json({ message: 'Status pengiriman diperbarui.', pengiriman: updated });
 });
 
@@ -930,20 +891,16 @@ app.patch('/api/pengiriman/:id/status', authRequired, requireRole('admin'), (req
 // ---------------------------------------------------------------------------
 // GET /api/notifikasi — customer: notifikasi tiket miliknya;
 // teknisi: tiket yang di-assign; admin: semua.
-app.get('/api/notifikasi', authRequired, (req, res) => {
+app.get('/api/notifikasi', authRequired, async (req, res) => {
   let rows;
   if (req.user.role === 'admin') {
-    rows = db.prepare('SELECT * FROM Notifikasi ORDER BY tanggal DESC LIMIT 50').all();
+    rows = await db.all('SELECT * FROM Notifikasi ORDER BY tanggal DESC LIMIT 50');
   } else if (req.user.role === 'customer') {
-    rows = db.prepare(
-      `SELECT n.* FROM Notifikasi n JOIN Tiket_Servis t ON t.id_tiket = n.id_tiket
-       WHERE t.id_user = ? ORDER BY n.tanggal DESC LIMIT 50`
-    ).all(req.user.id);
+    rows = await db.all(`SELECT n.* FROM Notifikasi n JOIN Tiket_Servis t ON t.id_tiket = n.id_tiket
+       WHERE t.id_user = ? ORDER BY n.tanggal DESC LIMIT 50`, [req.user.id]);
   } else {
-    rows = db.prepare(
-      `SELECT n.* FROM Notifikasi n JOIN Tiket_Servis t ON t.id_tiket = n.id_tiket
-       WHERE t.id_teknisi = ? ORDER BY n.tanggal DESC LIMIT 50`
-    ).all(req.user.id);
+    rows = await db.all(`SELECT n.* FROM Notifikasi n JOIN Tiket_Servis t ON t.id_tiket = n.id_tiket
+       WHERE t.id_teknisi = ? ORDER BY n.tanggal DESC LIMIT 50`, [req.user.id]);
   }
   res.json({ notifikasi: rows });
 });
@@ -953,7 +910,21 @@ app.use((req, res) => {
   res.status(404).json({ message: 'Endpoint tidak ditemukan: ' + req.method + ' ' + req.path });
 });
 
-app.listen(PORT, () => {
-  console.log(`ServiQo backend v2 jalan di http://localhost:${PORT}`);
-  console.log(`Cek kesehatan: http://localhost:${PORT}/api/health`);
-});
+// Siapkan database MySQL dulu (buat database/tabel/migrasi/seed),
+// baru nyalakan server. Kalau MySQL Laragon belum jalan, berhenti
+// dengan pesan yang jelas.
+(async () => {
+  try {
+    await db.init();
+    console.log('Database MySQL `serviqo` siap.');
+  } catch (err) {
+    console.error('Gagal menyiapkan database MySQL:', err.message);
+    console.error('Pastikan MySQL Laragon menyala (localhost:3306, user root, tanpa password)');
+    console.error('atau atur DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME di file .env');
+    process.exit(1);
+  }
+  app.listen(PORT, () => {
+    console.log(`ServiQo backend v2 jalan di http://localhost:${PORT}`);
+    console.log(`Cek kesehatan: http://localhost:${PORT}/api/health`);
+  });
+})();
