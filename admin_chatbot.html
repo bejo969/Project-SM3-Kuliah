@@ -43,14 +43,8 @@
             </header>
 
             <div class="card">
-                <h2>Percakapan Terbaru yang Ditangani Chatbot</h2>
-                <p class="muted" style="margin-bottom:14px">Konsultasi pelanggan terbaru dari database — inilah percakapan yang akan dijawab chatbot.</p>
-                <div id="botChats"><p class="muted">Memuat konsultasi...</p></div>
-            </div>
-
-            <div class="card">
                 <h2>Chat dengan Bot ServiQo</h2>
-                <p class="muted" style="margin-bottom: 16px;">Chatbot demo — belum tersambung ke backend. Balasan dihasilkan otomatis dari skrip lokal.</p>
+                <p class="muted" style="margin-bottom: 16px;">Pratinjau chatbot — belum tersambung ke backend. Balasan dihasilkan otomatis dari skrip lokal.</p>
                 <div class="chat-box" id="chatBox" style="min-height: 240px;">
                     <div class="bubble them">Halo! Saya Bot ServiQo. Ada yang bisa saya bantu? Coba tanyakan tentang jam operasional, biaya servis, cara melacak tiket, atau garansi.<span class="time">ServiQo Bot</span></div>
                 </div>
@@ -58,6 +52,12 @@
                     <input type="text" class="input" id="chatInput" placeholder="Tulis pesan..." autocomplete="off" required>
                     <button type="submit" class="btn btn-primary">Kirim</button>
                 </form>
+            </div>
+
+            <div class="card">
+                <h2>Percakapan Terbaru yang Ditangani Chatbot</h2>
+                <p class="muted" style="margin-bottom:14px">Konsultasi pelanggan terbaru dari database — inilah percakapan yang akan dijawab chatbot.</p>
+                <div id="botChats"><p class="muted">Memuat konsultasi...</p></div>
             </div>
         </main>
     </div>
@@ -71,16 +71,21 @@
         // Daftar konsultasi terbaru dari database (read-only).
         (async () => {
             try {
-                const data = await api('/api/konsultasi');
+                const [data, usersRes] = await Promise.all([
+                    api('/api/konsultasi'),
+                    api('/api/users').catch(function () { return { users: [] }; })
+                ]);
+                const userNames = {};
+                (usersRes.users || []).forEach(u => { userNames[u.id_user] = u.nama; });
                 const list = (data.konsultasi || []).slice(0, 5);
                 const wrap = document.getElementById('botChats');
                 if (list.length === 0) {
                     wrap.innerHTML = emptyState('🤖', 'Belum ada konsultasi masuk.');
                     return;
                 }
-                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Kanal</th><th>Pesan</th><th>Status</th><th>Tanggal</th></tr></thead><tbody>' +
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Pelanggan</th><th>Kanal</th><th>Pesan</th><th>Status</th><th>Tanggal</th></tr></thead><tbody>' +
                     list.map(k =>
-                        '<tr><td>' + esc(k.kanal || '-') + '</td><td>' + esc((k.pesan || '-').length > 80 ? (k.pesan || '').slice(0, 80) + '…' : (k.pesan || '-')) + '</td><td>' + statusPill(k.status) + '</td><td>' + fmtDate(k.tanggal) + '</td></tr>'
+                        '<tr><td>' + esc(userNames[k.id_user] || ('Pelanggan #' + k.id_user)) + '</td><td>' + esc(k.kanal || '-') + '</td><td>' + esc((k.pesan || '-').length > 80 ? (k.pesan || '').slice(0, 80) + '…' : (k.pesan || '-')) + '</td><td>' + statusPill(k.status) + '</td><td>' + fmtDate(k.tanggal) + '</td></tr>'
                     ).join('') + '</tbody></table>';
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
@@ -88,6 +93,14 @@
                     '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
             }
         })();
+
+        // Info service center yang disimpan admin (localStorage) dipakai bot
+        // untuk menjawab jam operasional dan alamat; kalau belum disimpan,
+        // pakai jawaban umum.
+        function savedInfo() {
+            try { return JSON.parse(localStorage.getItem('serviqo_info_service_center') || '{}'); }
+            catch (e) { return {}; }
+        }
 
         const chatBox = document.getElementById('chatBox');
 
@@ -106,12 +119,13 @@
 
         function botReply(text) {
             const t = text.toLowerCase();
+            const info = savedInfo();
             if (/(halo|hai|selamat|pagi|siang|sore|malam)/.test(t)) return 'Halo! Selamat datang di ServiQo. Silakan tanyakan tentang jam operasional, biaya servis, cara melacak tiket, atau garansi.';
-            if (/(jam|buka|tutup|operasional)/.test(t)) return 'Service center kami buka Senin sampai Sabtu, pukul 09.00–18.00. Hari Minggu dan tanggal merah kami tutup.';
+            if (/(jam|buka|tutup|operasional)/.test(t)) return info.jam ? 'Jam operasional kami: ' + info.jam + '.' : 'Jam operasional service center kami adalah Senin sampai Sabtu, pukul 09.00–18.00. Hari Minggu dan tanggal merah kami tutup.';
             if (/(biaya|harga|tarif|ongkos|estimasi)/.test(t)) return 'Biaya servis tergantung jenis kerusakan dan perangkat. Estimasi biaya akan dibuat teknisi setelah diagnosis dan perlu persetujuan Anda sebelum perbaikan dimulai.';
             if (/(lacak|status|tiket|progres|perkembangan)/.test(t)) return 'Untuk melacak status tiket, Anda bisa login sebagai customer lalu melihat daftar tiket servis Anda, atau hubungi admin dengan menyebutkan nomor tiket.';
             if (/(garansi|jaminan)/.test(t)) return 'Servis di ServiQo bergaransi 30 hari untuk perbaikan yang sama. Garansi tidak berlaku untuk kerusakan akibat jatuh atau terkena cairan.';
-            if (/(lokasi|alamat|dimana|di mana)/.test(t)) return 'Service center kami beralamat di Jl. Merdeka No. 10, Jakarta. Anda bisa datang langsung pada jam operasional.';
+            if (/(lokasi|alamat|dimana|di mana)/.test(t)) return info.alamat ? 'Service center kami beralamat di ' + info.alamat + '.' : 'Alamat service center kami bisa Anda lihat di halaman Info Service Center.';
             if (/(terima kasih|makasih)/.test(t)) return 'Sama-sama! Senang bisa membantu. Ada lagi yang bisa saya bantu?';
             return 'Maaf, saya belum memahami pertanyaan itu. Coba tanyakan tentang jam operasional, biaya servis, cara melacak tiket, atau garansi. Untuk bantuan lebih lanjut, silakan hubungi admin melalui Omnichannel Inbox.';
         }

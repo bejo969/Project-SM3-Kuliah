@@ -52,11 +52,29 @@
             <div class="card">
                 <h2>Ubah Profil</h2>
                 <form id="profilForm">
-                    <div class="field">
-                        <label for="fNama">Nama Lengkap</label>
-                        <input class="input" id="fNama" type="text" required>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="fNama">Nama</label>
+                            <input class="input" id="fNama" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="fEmail">Email</label>
+                            <input class="input" id="fEmail" type="email" disabled>
+                        </div>
+                        <div class="field">
+                            <label for="fUsername">Username</label>
+                            <input class="input" id="fUsername" type="text" disabled placeholder="Tidak ada username untuk akun admin">
+                        </div>
+                        <div class="field">
+                            <label for="fNoHp">No. HP</label>
+                            <input class="input" id="fNoHp" type="tel" disabled placeholder="Tidak tersedia untuk akun admin">
+                        </div>
+                        <div class="field">
+                            <label for="fAlamat">Alamat</label>
+                            <input class="input" id="fAlamat" type="text" disabled placeholder="Tidak tersedia untuk akun admin">
+                        </div>
                     </div>
-                    <p class="muted" style="margin-bottom:12px">Email dan username tidak bisa diubah dari sini. Akun admin tidak memiliki no. HP dan alamat di database.</p>
+                    <p class="muted" style="margin-bottom:12px">Hanya Nama yang bisa diubah. Email dan Username tidak bisa diubah dari sini, sedangkan No. HP dan Alamat tidak ada di data akun admin.</p>
                     <button class="btn btn-primary" type="submit">Simpan Profil</button>
                     <p class="msg" id="profilMsg"></p>
                 </form>
@@ -95,10 +113,13 @@
         function renderProfil(u) {
             document.getElementById('profilWrap').innerHTML = '<dl class="kv">' +
                 '<dt>Nama</dt><dd>' + esc(u.nama || '-') + '</dd>' +
-                '<dt>Username</dt><dd>' + esc(u.username || '-') + '</dd>' +
                 '<dt>Email</dt><dd>' + esc(u.email || '-') + '</dd>' +
                 '<dt>Peran</dt><dd>' + esc(u.role || 'Admin') + '</dd></dl>';
             document.getElementById('fNama').value = u.nama || '';
+            document.getElementById('fEmail').value = u.email || '';
+            document.getElementById('fUsername').value = u.username || '';
+            document.getElementById('fNoHp').value = u.no_hp || '';
+            document.getElementById('fAlamat').value = u.alamat || '';
         }
 
         document.getElementById('profilForm').addEventListener('submit', async function (e) {

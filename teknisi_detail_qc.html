@@ -13,8 +13,6 @@
             <nav class="menu">
                 <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
                 <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
-                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
-                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
                 <a href="teknisi_qc.html" class="active"><span class="ico">🔍</span>Quality Control</a>
                 <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
                 <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
@@ -41,7 +39,10 @@
             <div id="content"><p class="muted">Memuat detail QC...</p></div>
 
             <div class="card" id="qcFormCard" style="display:none;">
-                <h2>Tambah Hasil QC</h2>
+                <h2>Checklist Pengecekan</h2>
+                <p class="muted" style="margin-bottom:14px">Periksa setiap bagian perangkat. Checklist ini hanya panduan pemeriksaan; yang tersimpan ke database adalah Hasil dan Catatan QC di bawah.</p>
+                <div id="checklist"></div>
+                <h2 style="margin-top:20px">Hasil QC</h2>
                 <form id="qcForm">
                     <div class="form-grid">
                         <div class="field">
@@ -52,11 +53,14 @@
                             </select>
                         </div>
                         <div class="field">
-                            <label for="catatanQc">Catatan</label>
+                            <label for="catatanQc">Catatan QC</label>
                             <input type="text" id="catatanQc" class="input" placeholder="Contoh: Semua fungsi sudah diuji dan normal">
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary">Simpan Hasil QC</button>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-danger" id="btnTolak">Tolak &amp; Kembalikan ke Teknisi</button>
+                        <button type="button" class="btn btn-primary" id="btnLulus">Simpan &amp; Lulus QC</button>
+                    </div>
                     <div id="qcMsg" class="msg"></div>
                 </form>
             </div>
@@ -104,19 +108,50 @@
 
         muatQc();
 
-        document.getElementById('qcForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
+        // Checklist Pengecekan (Figma): 8 bagian perangkat, masing-masing
+        // Berfungsi / Tidak Berfungsi. Hasil QC ikut checklist: semua
+        // Berfungsi -> Lulus, ada yang Tidak Berfungsi -> Tidak Lulus.
+        // Checklist sendiri tidak disimpan (tidak ada kolomnya di database);
+        // yang tersimpan adalah Hasil + Catatan QC.
+        const CHECK_ITEMS = ['Layar Display', 'Touchscreen', 'Kamera', 'Speaker', 'Mikrofon', 'Pengisian Daya', 'Sensor', 'Tombol'];
+        document.getElementById('checklist').innerHTML =
+            '<table class="tbl"><thead><tr><th>Bagian</th><th>Berfungsi</th><th>Tidak Berfungsi</th></tr></thead><tbody>' +
+            CHECK_ITEMS.map(function (item, i) {
+                return '<tr><td>' + esc(item) + '</td>' +
+                    '<td><label><input type="radio" name="cek' + i + '" value="ok" checked> Berfungsi</label></td>' +
+                    '<td><label><input type="radio" name="cek' + i + '" value="tidak"> Tidak Berfungsi</label></td></tr>';
+            }).join('') + '</tbody></table>';
+        function syncHasilDariChecklist() {
+            const adaRusak = CHECK_ITEMS.some(function (item, i) {
+                const v = document.querySelector('input[name="cek' + i + '"]:checked');
+                return v && v.value === 'tidak';
+            });
+            document.getElementById('hasilQc').value = adaRusak ? 'Tidak Lulus' : 'Lulus';
+        }
+        document.getElementById('checklist').addEventListener('change', syncHasilDariChecklist);
+
+        async function simpanQc(hasil) {
             const msg = document.getElementById('qcMsg');
             msg.className = 'msg'; msg.textContent = 'Menyimpan...';
             try {
                 const data = await api('/api/tiket/' + encodeURIComponent(idTiket) + '/qc', {
                     method: 'POST',
-                    body: { hasil: document.getElementById('hasilQc').value, catatan: document.getElementById('catatanQc').value.trim() || undefined }
+                    body: { hasil: hasil, catatan: document.getElementById('catatanQc').value.trim() || undefined }
                 });
                 msg.className = 'msg ok'; msg.textContent = data.message || 'Hasil QC berhasil dicatat.';
                 document.getElementById('catatanQc').value = '';
                 muatQc();
             } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
+        }
+
+        document.getElementById('btnTolak').addEventListener('click', () => simpanQc('Tidak Lulus'));
+        document.getElementById('btnLulus').addEventListener('click', () => {
+            syncHasilDariChecklist();
+            simpanQc(document.getElementById('hasilQc').value);
+        });
+        document.getElementById('qcForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            simpanQc(document.getElementById('hasilQc').value);
         });
     </script>
 </body>

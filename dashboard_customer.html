@@ -27,7 +27,7 @@
         <header class="topbar">
             <div>
                 <h1 id="greetTitle">Dashboard Customer</h1>
-                <p class="sub">Ringkasan tiket servis dan transaksi Anda.</p>
+                <p class="sub">Berikut daftar tiket servis Anda.</p>
             </div>
             <div class="who">
                 <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
@@ -38,18 +38,6 @@
                 </div>
             </div>
         </header>
-
-        <div class="stat-grid" style="margin-bottom:20px">
-            <div class="stat"><div class="num" id="statTiketAktif">0</div><div class="lbl">Tiket Aktif</div></div>
-            <div class="stat"><div class="num" id="statTiketSelesai">0</div><div class="lbl">Tiket Selesai</div></div>
-            <div class="stat white"><div class="num" id="statTransaksi">0</div><div class="lbl">Jumlah Transaksi</div></div>
-            <div class="stat white"><div class="num" id="statTotalTransaksi">Rp 0</div><div class="lbl">Total Transaksi</div></div>
-        </div>
-
-        <div class="card">
-            <h2>Profil Saya</h2>
-            <p id="profile">Memuat data akun...</p>
-        </div>
 
         <div class="card">
             <div class="row-between">
@@ -64,14 +52,6 @@
             </table>
         </div>
 
-        <div class="card">
-            <h2>Transaksi Saya</h2>
-            <p class="muted" id="transaksiEmpty">Memuat transaksi...</p>
-            <table class="tbl" id="transaksiTable" style="display:none">
-                <thead><tr><th>ID</th><th>Total</th><th>Status</th><th>Tanggal</th></tr></thead>
-                <tbody id="transaksiBody"></tbody>
-            </table>
-        </div>
     </main>
 </div>
 <script src="assets/serviqo.js"></script>
@@ -102,9 +82,6 @@
             const me = await api('/api/auth/me');
             const u = me.user;
             document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(u.nama) || 'Customer') + '!';
-            document.getElementById('profile').textContent =
-                'Nama: ' + (u.nama || '-') + ' | Email: ' + (u.email || '-') + ' | Username: ' + (u.username || '-') +
-                ' | No. HP: ' + (u.no_hp || '-') + ' | Alamat: ' + (u.alamat || '-');
 
             // Peta perangkat milik customer (GET /api/perangkat) untuk kolom Perangkat.
             let pMap = {};
@@ -115,22 +92,13 @@
 
             const tiket = await api('/api/tiket');
             const listTiket = tiket.tiket || [];
-            const aktif = listTiket.filter(t => ['Selesai', 'Ditolak', 'Dibatalkan'].indexOf(t.status) === -1);
-            document.getElementById('statTiketAktif').textContent = aktif.length;
-            document.getElementById('statTiketSelesai').textContent = listTiket.filter(t => t.status === 'Selesai').length;
             fillTable('tiketEmpty', 'tiketTable', 'tiketBody', listTiket, t =>
                 '<tr><td>#' + t.id_tiket + '</td><td>' + esc(pMap[t.id_perangkat] || ('Perangkat #' + t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
                 '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Lihat</a></td></tr>');
 
-            const transaksi = await api('/api/transaksi');
-            const listTrx = transaksi.transaksi || [];
-            document.getElementById('statTransaksi').textContent = listTrx.length;
-            document.getElementById('statTotalTransaksi').textContent = fmtRp(listTrx.reduce((s, t) => s + Number(t.total || 0), 0));
-            fillTable('transaksiEmpty', 'transaksiTable', 'transaksiBody', listTrx, t =>
-                '<tr><td>#' + t.id_transaksi + '</td><td class="num">' + fmtRp(t.total) + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tanggal) + '</td></tr>');
         } catch (err) {
             if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
-            document.getElementById('profile').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
+            document.getElementById('tiketEmpty').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
         }
     })();
 </script>

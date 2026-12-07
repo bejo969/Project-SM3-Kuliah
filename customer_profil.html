@@ -40,16 +40,22 @@
         </header>
 
         <div class="card">
-            <h2>Data Akun</h2>
-            <div id="profilWrap"><p class="muted">Memuat profil...</p></div>
-        </div>
-
-        <div class="card">
             <h2>Ubah Profil</h2>
+            <p class="msg" id="profilLoadMsg" role="status" aria-live="polite"></p>
             <form id="profilForm">
                 <div class="field">
                     <label for="fNama">Nama Lengkap</label>
                     <input class="input" id="fNama" type="text" required>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fEmail">Email</label>
+                        <input class="input" id="fEmail" type="email" disabled>
+                    </div>
+                    <div class="field">
+                        <label for="fUsername">Username</label>
+                        <input class="input" id="fUsername" type="text" disabled>
+                    </div>
                 </div>
                 <div class="form-grid">
                     <div class="field">
@@ -62,7 +68,7 @@
                     </div>
                 </div>
                 <p class="muted" style="margin-bottom:12px">Email dan username tidak bisa diubah dari sini.</p>
-                <button class="btn btn-primary" type="submit">Simpan Profil</button>
+                <button class="btn btn-primary" type="submit">Simpan</button>
                 <p class="msg" id="profilMsg"></p>
             </form>
         </div>
@@ -106,14 +112,9 @@
     fillTopbar('login_customer.html', 'Customer').catch(function () {});
 
     function renderProfil(u) {
-        document.getElementById('profilWrap').innerHTML = '<dl class="kv">' +
-            '<dt>Nama</dt><dd>' + esc(u.nama || '-') + '</dd>' +
-            '<dt>Email</dt><dd>' + esc(u.email || '-') + '</dd>' +
-            '<dt>Username</dt><dd>' + esc(u.username || '-') + '</dd>' +
-            '<dt>No. HP</dt><dd>' + esc(u.no_hp || '-') + '</dd>' +
-            '<dt>Alamat</dt><dd>' + esc(u.alamat || '-') + '</dd>' +
-            '</dl>';
         document.getElementById('fNama').value = u.nama || '';
+        document.getElementById('fEmail').value = u.email || '';
+        document.getElementById('fUsername').value = u.username || '';
         document.getElementById('fHp').value = u.no_hp || '';
         document.getElementById('fAlamat').value = u.alamat || '';
     }
@@ -168,7 +169,9 @@
             renderProfil(me.user);
         } catch (err) {
             if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
-            document.getElementById('profilWrap').innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat profil.') + '</p>';
+            const loadMsg = document.getElementById('profilLoadMsg');
+            loadMsg.textContent = err.message || 'Gagal memuat profil.';
+            loadMsg.className = 'msg error';
         }
 
         try {

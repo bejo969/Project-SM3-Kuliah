@@ -53,6 +53,13 @@
 
     (async () => {
         const wrap = document.getElementById('riwayatWrap');
+        let perangkatMap = {};
+        try {
+            const pData = await api('/api/perangkat');
+            (pData.perangkat || []).forEach(p => {
+                perangkatMap[p.id_perangkat] = [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || ('Perangkat #' + p.id_perangkat);
+            });
+        } catch (e) { /* label perangkat tampil '-' bila gagal dimuat */ }
         try {
             const data = await api('/api/tiket?status=Selesai');
             const list = data.tiket || [];
@@ -60,10 +67,10 @@
                 wrap.innerHTML = emptyState('&#128336;', 'Belum ada data.');
                 return;
             }
-            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Tgl Selesai</th><th></th></tr></thead><tbody>' +
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Selesai</th><th>Aksi</th></tr></thead><tbody>' +
                 list.map(t =>
-                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td><td>' + fmtDate(t.tgl_selesai) + '</td>' +
-                    '<td><a class="btn btn-ghost btn-sm" href="customer_detail_riwayat.html?id=' + t.id_tiket + '">Lihat</a></td></tr>').join('') +
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(perangkatMap[t.id_perangkat] || '-') + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_selesai) + '</td>' +
+                    '<td><a class="btn btn-ghost btn-sm" href="customer_detail_riwayat.html?id=' + t.id_tiket + '">Detail</a></td></tr>').join('') +
                 '</tbody></table>';
         } catch (err) {
             if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }

@@ -42,24 +42,20 @@
         <div class="card">
             <div class="row-between">
                 <h2 style="margin-bottom:0">Daftar Tiket</h2>
-                <div style="display:flex;gap:10px;align-items:center">
-                    <label for="filterStatus" class="muted">Status:</label>
-                    <select class="input" id="filterStatus" style="width:auto">
-                        <option value="">Semua</option>
-                        <option>Dibuat</option>
-                        <option>Menunggu Persetujuan</option>
-                        <option>Disetujui</option>
-                        <option>Dalam Perbaikan</option>
-                        <option>Menunggu Suku Cadang</option>
-                        <option>Menunggu QC</option>
-                        <option>Selesai</option>
-                        <option>Ditolak</option>
-                        <option>Dibatalkan</option>
-                    </select>
-                    <a class="btn btn-primary btn-sm" href="customer_buat_permintaan.html">+ Tiket Baru</a>
-                </div>
+                <a class="btn btn-primary btn-sm" href="customer_buat_permintaan.html">+ Tiket Baru</a>
             </div>
             <div style="height:14px"></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+                <input class="input" id="searchTiket" type="search" placeholder="Cari tiket..." style="flex:1;min-width:180px">
+                <label for="filterStatus" class="muted">Status:</label>
+                <select class="input" id="filterStatus" style="width:auto">
+                    <option value="">Semua Status</option>
+                    <option>Dalam Perbaikan</option>
+                    <option>Menunggu Persetujuan</option>
+                    <option>Diagnosis</option>
+                    <option>Selesai</option>
+                </select>
+            </div>
             <div id="tiketWrap"><p class="muted">Memuat tiket...</p></div>
         </div>
     </main>
@@ -70,30 +66,58 @@
     document.getElementById('logoutBtn').addEventListener('click', () => logout('login_customer.html'));
     fillTopbar('login_customer.html', 'Customer').catch(function () {});
 
+    let perangkatMap = {};
+    let allTiket = [];
+
+    function perangkatLabel(id) {
+        return perangkatMap[id] || '-';
+    }
+
+    function renderTiket() {
+        const wrap = document.getElementById('tiketWrap');
+        const q = document.getElementById('searchTiket').value.trim().toLowerCase();
+        const list = allTiket.filter(t => {
+            if (!q) return true;
+            const teks = ('#' + t.id_tiket + ' ' + perangkatLabel(t.id_perangkat) + ' ' + (t.keluhan || '')).toLowerCase();
+            return teks.indexOf(q) !== -1;
+        });
+        if (list.length === 0) {
+            wrap.innerHTML = emptyState('&#128736;', 'Belum ada data.');
+            return;
+        }
+        wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Aksi</th></tr></thead><tbody>' +
+            list.map(t =>
+                '<tr><td>#' + t.id_tiket + '</td><td>' + esc(perangkatLabel(t.id_perangkat)) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>').join('') +
+            '</tbody></table>';
+    }
+
     async function loadTiket() {
         const wrap = document.getElementById('tiketWrap');
         const status = document.getElementById('filterStatus').value;
         wrap.innerHTML = '<p class="muted">Memuat tiket...</p>';
         try {
             const data = await api('/api/tiket' + (status ? '?status=' + encodeURIComponent(status) : ''));
-            const list = data.tiket || [];
-            if (list.length === 0) {
-                wrap.innerHTML = emptyState('&#128736;', 'Belum ada data.');
-                return;
-            }
-            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
-                list.map(t =>
-                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
-                    '<td><a class="btn btn-ghost btn-sm" href="customer_detail_tiket.html?id=' + t.id_tiket + '">Lihat</a></td></tr>').join('') +
-                '</tbody></table>';
+            allTiket = data.tiket || [];
+            renderTiket();
         } catch (err) {
             if (err.message === 'unauthorized') { handleUnauthorized('login_customer.html'); return; }
             wrap.innerHTML = '<p class="msg error">' + esc(err.message || 'Gagal memuat tiket.') + '</p>';
         }
     }
 
+    (async () => {
+        try {
+            const pData = await api('/api/perangkat');
+            (pData.perangkat || []).forEach(p => {
+                perangkatMap[p.id_perangkat] = [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || ('Perangkat #' + p.id_perangkat);
+            });
+        } catch (e) { /* label perangkat tampil '-' bila gagal dimuat */ }
+        await loadTiket();
+    })();
+
     document.getElementById('filterStatus').addEventListener('change', loadTiket);
-    loadTiket();
+    document.getElementById('searchTiket').addEventListener('input', renderTiket);
 </script>
 </body>
 </html>

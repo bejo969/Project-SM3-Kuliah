@@ -27,7 +27,7 @@
         <header class="topbar">
             <div>
                 <h1>Buat Permintaan Service</h1>
-                <p class="sub">Pilih perangkatmu, ceritakan keluhannya, dan kami akan menindaklanjuti.</p>
+                <p class="sub">Buat permintaan service baru</p>
             </div>
             <div class="who">
                 <a class="bell" href="customer_notifikasi.html" title="Notifikasi">&#128276;<span class="dot"></span></a>
@@ -39,33 +39,21 @@
             </div>
         </header>
 
-        <div class="card">
-            <h2>Permintaan Servis Baru</h2>
-            <form id="tiketForm">
+        <form id="tiketForm">
+            <div class="card">
+                <h2>Informasi Perangkat</h2>
                 <div class="field">
-                    <label for="id_perangkat">Perangkat</label>
-                    <select class="input" id="id_perangkat" required>
+                    <label for="id_perangkat">Perangkat yang Sudah Terdaftar</label>
+                    <select class="input" id="id_perangkat">
                         <option value="">Memuat perangkat...</option>
                     </select>
                     <p class="muted" id="perangkatHint" style="margin-top:6px"></p>
                 </div>
-                <div class="field">
-                    <label for="keluhan">Keluhan / Kerusakan</label>
-                    <textarea class="input" id="keluhan" rows="4" placeholder="Contoh: Laptop tidak bisa menyala setelah jatuh." required></textarea>
-                </div>
-                <button class="btn btn-primary" type="submit">Kirim Permintaan</button>
-                <p class="msg" id="message" role="status" aria-live="polite"></p>
-            </form>
-        </div>
-
-        <div class="card">
-            <h2>Tambah Perangkat</h2>
-            <p class="muted" style="margin-bottom:14px">Perangkatmu belum terdaftar? Daftarkan dulu di sini, lalu pilih di form di atas.</p>
-            <form id="perangkatForm">
+                <p class="muted" style="margin-bottom:14px">Perangkatmu belum terdaftar? Isi data perangkat baru di bawah ini.</p>
                 <div class="form-grid">
                     <div class="field">
                         <label for="jenis">Jenis Perangkat</label>
-                        <input class="input" id="jenis" type="text" placeholder="Laptop / HP / Printer" required>
+                        <input class="input" id="jenis" type="text" placeholder="Laptop / HP / Printer">
                     </div>
                     <div class="field">
                         <label for="merek">Merek</label>
@@ -76,14 +64,28 @@
                         <input class="input" id="model" type="text" placeholder="Contoh: VivoBook 14">
                     </div>
                     <div class="field">
-                        <label for="no_seri">No. Seri</label>
+                        <label for="no_seri">No. Seri (opsional)</label>
                         <input class="input" id="no_seri" type="text" placeholder="Nomor seri perangkat">
                     </div>
                 </div>
-                <button class="btn btn-sky" type="submit">Simpan Perangkat</button>
-                <p class="msg" id="perangkatMessage" role="status" aria-live="polite"></p>
-            </form>
-        </div>
+            </div>
+
+            <div class="card">
+                <h2>Keluhan/Masalah</h2>
+                <div class="field">
+                    <label for="keluhan">Keluhan / Kerusakan</label>
+                    <textarea class="input" id="keluhan" rows="4" placeholder="Contoh: Laptop tidak bisa menyala setelah jatuh." required></textarea>
+                </div>
+                <div class="field">
+                    <label for="foto">Unggah Foto</label>
+                    <input class="input" id="foto" type="file" accept="image/*">
+                    <p class="muted" style="margin-top:6px">Foto belum tersimpan ke server karena database belum menyediakan penyimpanan foto.</p>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Buat Permintaan</button>
+            <p class="msg" id="message" role="status" aria-live="polite"></p>
+        </form>
     </main>
 </div>
 <script src="assets/serviqo.js"></script>
@@ -101,7 +103,7 @@
             const list = data.perangkat || [];
             if (list.length === 0) {
                 selectPerangkat.innerHTML = '<option value="">Belum ada perangkat</option>';
-                hint.textContent = 'Kamu belum punya perangkat terdaftar. Tambahkan perangkat di bawah ini terlebih dahulu.';
+                hint.textContent = 'Kamu belum punya perangkat terdaftar. Isi data perangkat baru di bawah ini.';
                 return;
             }
             hint.textContent = '';
@@ -118,39 +120,34 @@
 
     loadPerangkat();
 
-    document.getElementById('perangkatForm').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const msg = document.getElementById('perangkatMessage');
-        const body = {
-            jenis: document.getElementById('jenis').value.trim(),
-            merek: document.getElementById('merek').value.trim(),
-            model: document.getElementById('model').value.trim(),
-            no_seri: document.getElementById('no_seri').value.trim()
-        };
-        msg.textContent = 'Menyimpan...';
-        msg.className = 'msg';
-        try {
-            const data = await api('/api/perangkat', { method: 'POST', body });
-            msg.textContent = data.message || 'Perangkat berhasil didaftarkan.';
-            msg.className = 'msg ok';
-            document.getElementById('perangkatForm').reset();
-            await loadPerangkat(data.perangkat && data.perangkat.id_perangkat);
-        } catch (err) {
-            msg.textContent = err.message || 'Gagal menyimpan perangkat.';
-            msg.className = 'msg error';
-        }
-    });
-
     document.getElementById('tiketForm').addEventListener('submit', async (event) => {
         event.preventDefault();
         const msg = document.getElementById('message');
-        const id_perangkat = selectPerangkat.value;
         const keluhan = document.getElementById('keluhan').value.trim();
-        if (!id_perangkat) { msg.textContent = 'Pilih perangkat terlebih dahulu.'; msg.className = 'msg error'; return; }
+        if (!keluhan) { msg.textContent = 'Tulis keluhan / kerusakan terlebih dahulu.'; msg.className = 'msg error'; return; }
         msg.textContent = 'Mengirim permintaan...';
         msg.className = 'msg';
         try {
-            await api('/api/tiket', { method: 'POST', body: { id_perangkat: Number(id_perangkat), keluhan } });
+            let idPerangkat = selectPerangkat.value;
+            if (!idPerangkat) {
+                // Perangkat baru: daftarkan dulu, lalu pakai id-nya untuk tiket.
+                const body = {
+                    jenis: document.getElementById('jenis').value.trim(),
+                    merek: document.getElementById('merek').value.trim(),
+                    model: document.getElementById('model').value.trim(),
+                    no_seri: document.getElementById('no_seri').value.trim()
+                };
+                if (!body.jenis) {
+                    msg.textContent = 'Pilih perangkat yang sudah terdaftar atau isi Jenis Perangkat baru.';
+                    msg.className = 'msg error';
+                    return;
+                }
+                const saved = await api('/api/perangkat', { method: 'POST', body });
+                idPerangkat = saved.perangkat && saved.perangkat.id_perangkat;
+                if (!idPerangkat) throw new Error('Gagal menyimpan perangkat baru.');
+                await loadPerangkat(idPerangkat);
+            }
+            await api('/api/tiket', { method: 'POST', body: { id_perangkat: Number(idPerangkat), keluhan } });
             msg.textContent = 'Permintaan servis berhasil dibuat. Mengalihkan...';
             msg.className = 'msg ok';
             setTimeout(() => { window.location.href = 'customer_tiket_saya.html'; }, 900);

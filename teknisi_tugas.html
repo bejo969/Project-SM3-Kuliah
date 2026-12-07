@@ -13,8 +13,6 @@
             <nav class="menu">
                 <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
                 <a href="teknisi_tugas.html" class="active"><span class="ico">🔧</span>Tugas Servis</a>
-                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
-                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
                 <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
                 <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
                 <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
@@ -41,7 +39,8 @@
             <div class="card">
                 <div class="row-between">
                     <h2 style="margin-bottom:0;">Daftar Tugas</h2>
-                    <div style="display:flex;gap:10px;align-items:center;">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                        <input type="search" id="cariTiket" class="input" style="width:260px;" placeholder="Cari no. tiket, perangkat, atau keluhan...">
                         <label for="filterStatus" class="muted">Status:</label>
                         <select id="filterStatus" class="input" style="width:auto;min-width:200px;">
                             <option value="">Semua Status</option>
@@ -68,28 +67,46 @@
         fillTopbar('login_teknisi.html', 'Teknisi');
 
         let semuaTiket = [];
+        let perangkatMap = {};
+
+        function labelPerangkat(p) {
+            if (!p) return '-';
+            const nama = [p.merek, p.model].filter(Boolean).join(' ');
+            return nama || p.jenis || '-';
+        }
 
         function renderTiket() {
             const f = document.getElementById('filterStatus').value;
-            const rows = f ? semuaTiket.filter(t => t.status === f) : semuaTiket;
+            const q = document.getElementById('cariTiket').value.trim().toLowerCase();
+            let rows = f ? semuaTiket.filter(t => t.status === f) : semuaTiket.slice();
+            if (q) {
+                rows = rows.filter(t => ('#' + t.id_tiket + ' ' + labelPerangkat(perangkatMap[t.id_tiket]) + ' ' + (t.keluhan || '')).toLowerCase().includes(q));
+            }
             const wrap = document.getElementById('tiketWrap');
             if (rows.length === 0) {
-                wrap.innerHTML = emptyState('🔧', f ? 'Tidak ada tugas dengan status "' + f + '".' : 'Belum ada tiket yang di-assign ke Anda.');
+                wrap.innerHTML = emptyState('🔧', (f || q) ? 'Tidak ada tugas yang cocok dengan pencarian/filter.' : 'Belum ada tiket yang di-assign ke Anda.');
                 return;
             }
-            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Aksi</th></tr></thead><tbody>' +
                 rows.map(t =>
-                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(labelPerangkat(perangkatMap[t.id_tiket])) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
                     '<td><a class="btn btn-primary btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
                 ).join('') + '</tbody></table>';
         }
 
         document.getElementById('filterStatus').addEventListener('change', renderTiket);
+        document.getElementById('cariTiket').addEventListener('input', renderTiket);
 
         (async () => {
             try {
                 const data = await api('/api/tiket');
                 semuaTiket = data.tiket || [];
+                // Perangkat tidak disertakan di daftar tiket; ambil dari detail
+                // tiap tiket (endpoint yang sama dipakai halaman Detail Tiket).
+                const details = await Promise.all(semuaTiket.map(t =>
+                    api('/api/tiket/' + t.id_tiket).catch(() => null)
+                ));
+                details.forEach((d, i) => { if (d && d.perangkat) perangkatMap[semuaTiket[i].id_tiket] = d.perangkat; });
                 renderTiket();
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }

@@ -45,7 +45,9 @@
             <div class="card">
                 <div class="row-between">
                     <h2 style="margin-bottom:0">Daftar Tiket</h2>
-                    <select id="filterStatus" class="input" style="width: 220px;">
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <input type="search" id="searchTiket" class="input" style="width: 240px;" placeholder="Cari ID, pelanggan, perangkat, keluhan...">
+                        <select id="filterStatus" class="input" style="width: 220px;">
                         <option value="">Semua Status</option>
                         <option value="Dibuat">Dibuat</option>
                         <option value="Ditugaskan">Ditugaskan</option>
@@ -57,6 +59,7 @@
                         <option value="Selesai">Selesai</option>
                         <option value="Dibatalkan">Dibatalkan</option>
                     </select>
+                    </div>
                 </div>
                 <div id="tiketWrap" style="margin-top: 14px;">
                     <p class="muted">Memuat tiket...</p>
@@ -72,29 +75,57 @@
         document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
 
         let allTiket = [];
+        let userNames = {};
+        let teknisiNames = {};
+        let perangkatLabels = {};
+
+        function perangkatLabel(t) {
+            const p = perangkatLabels[t.id_perangkat];
+            if (!p) return 'Perangkat #' + t.id_perangkat;
+            return [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || ('Perangkat #' + t.id_perangkat);
+        }
 
         function renderTable() {
             const status = document.getElementById('filterStatus').value;
-            const rows = status ? allTiket.filter(t => t.status === status) : allTiket;
+            const q = document.getElementById('searchTiket').value.trim().toLowerCase();
+            let rows = status ? allTiket.filter(t => t.status === status) : allTiket.slice();
+            if (q) {
+                rows = rows.filter(t =>
+                    String(t.id_tiket).includes(q) ||
+                    (userNames[t.id_user] || '').toLowerCase().includes(q) ||
+                    perangkatLabel(t).toLowerCase().includes(q) ||
+                    (t.keluhan || '').toLowerCase().includes(q)
+                );
+            }
             const wrap = document.getElementById('tiketWrap');
             if (rows.length === 0) {
-                wrap.innerHTML = emptyState('🎫', status ? 'Tidak ada tiket dengan status ' + status + '.' : 'Belum ada tiket servis.');
+                wrap.innerHTML = emptyState('🎫', q ? 'Tidak ada tiket yang cocok dengan pencarian "' + q + '".' : (status ? 'Tidak ada tiket dengan status ' + status + '.' : 'Belum ada tiket servis.'));
                 return;
             }
-            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Teknisi</th><th></th></tr></thead><tbody>' +
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Pelanggan</th><th>Perangkat</th><th>Keluhan</th><th>Teknisi</th><th>Status</th><th>Tgl Masuk</th><th>Aksi</th></tr></thead><tbody>' +
                 rows.map(t =>
-                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td>' +
-                    '<td>' + fmtDate(t.tgl_masuk) + '</td><td>' + (t.id_teknisi ? 'Teknisi #' + t.id_teknisi : '-') + '</td>' +
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(userNames[t.id_user] || ('Pelanggan #' + t.id_user)) + '</td><td>' + esc(perangkatLabel(t)) + '</td><td>' + esc(t.keluhan || '-') + '</td>' +
+                    '<td>' + esc(t.id_teknisi ? (teknisiNames[t.id_teknisi] || ('Teknisi #' + t.id_teknisi)) : '-') + '</td><td>' + statusPill(t.status) + '</td>' +
+                    '<td>' + fmtDate(t.tgl_masuk) + '</td>' +
                     '<td><a href="admin_tiket_detail.html?id=' + t.id_tiket + '" class="btn btn-ghost btn-sm">Detail</a></td></tr>'
                 ).join('') + '</tbody></table>';
         }
 
         document.getElementById('filterStatus').addEventListener('change', renderTable);
+        document.getElementById('searchTiket').addEventListener('input', renderTable);
 
         (async () => {
             try {
-                const data = await api('/api/tiket');
-                allTiket = data.tiket || [];
+                const [tiketRes, usersRes, teknisiRes, perangkatRes] = await Promise.all([
+                    api('/api/tiket'),
+                    api('/api/users').catch(function () { return { users: [] }; }),
+                    api('/api/teknisi').catch(function () { return { teknisi: [] }; }),
+                    api('/api/perangkat').catch(function () { return { perangkat: [] }; })
+                ]);
+                allTiket = tiketRes.tiket || [];
+                (usersRes.users || []).forEach(u => { userNames[u.id_user] = u.nama; });
+                (teknisiRes.teknisi || []).forEach(x => { teknisiNames[x.id_teknisi] = x.nama; });
+                (perangkatRes.perangkat || []).forEach(p => { perangkatLabels[p.id_perangkat] = p; });
                 renderTable();
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }

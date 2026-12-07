@@ -42,15 +42,6 @@
                 </div>
             </header>
 
-            <div class="card">
-                <h2>Ringkasan</h2>
-                <div class="stat-grid">
-                    <div class="stat"><div class="num" id="countTiket">-</div><div class="lbl">Tiket Servis</div></div>
-                    <div class="stat"><div class="num" id="countTransaksi">-</div><div class="lbl">Transaksi</div></div>
-                    <div class="stat"><div class="num" id="countKonsultasi">-</div><div class="lbl">Konsultasi</div></div>
-                </div>
-            </div>
-
             <div class="grid-2">
                 <div class="card">
                     <h2>Status Tiket</h2>
@@ -73,15 +64,6 @@
                 <p class="muted" id="techNote" style="display:none;margin-top:10px">Nama teknisi tampil sebagai ID karena endpoint daftar teknisi belum tersedia di backend yang sedang jalan.</p>
             </div>
 
-            <div class="card">
-                <div class="row-between">
-                    <h2 style="margin-bottom:0">Tiket Servis Terbaru</h2>
-                    <a href="admin_data_tiket.html" class="btn btn-ghost btn-sm">Lihat Semua</a>
-                </div>
-                <div id="tiketWrap" style="margin-top: 14px;">
-                    <p class="muted">Memuat tiket...</p>
-                </div>
-            </div>
         </main>
     </div>
 
@@ -146,13 +128,8 @@
 
                 const tiket = await api('/api/tiket');
                 const transaksi = await api('/api/transaksi');
-                const konsultasi = await api('/api/konsultasi');
                 const rows = tiket.tiket || [];
                 const listTrx = transaksi.transaksi || [];
-
-                document.getElementById('countTiket').textContent = rows.length;
-                document.getElementById('countTransaksi').textContent = listTrx.length;
-                document.getElementById('countKonsultasi').textContent = (konsultasi.konsultasi || []).length;
 
                 renderDonut(rows);
 
@@ -206,20 +183,11 @@
                         }).join('') + '</tbody></table>';
                 }
 
-                const wrap = document.getElementById('tiketWrap');
-                const recent = rows.slice(0, 10);
-                if (recent.length === 0) {
-                    wrap.innerHTML = emptyState('🎫', 'Belum ada tiket servis.');
-                } else {
-                    wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th></th></tr></thead><tbody>' +
-                        recent.map(t =>
-                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + statusPill(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
-                            '<td><a href="admin_tiket_detail.html?id=' + t.id_tiket + '" class="btn btn-ghost btn-sm">Detail</a></td></tr>'
-                        ).join('') + '</tbody></table>';
-                }
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
-                document.getElementById('tiketWrap').innerHTML =
+                document.getElementById('donutWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+                document.getElementById('techWrap').innerHTML =
                     '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
             }
         })();

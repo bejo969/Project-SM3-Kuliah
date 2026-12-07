@@ -13,8 +13,6 @@
             <nav class="menu">
                 <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
                 <a href="teknisi_tugas.html" class="active"><span class="ico">🔧</span>Tugas Servis</a>
-                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
-                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
                 <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
                 <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
                 <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
@@ -36,6 +34,19 @@
                         <div class="role" id="topbarRole">Teknisi</div>
                     </div>
                 </div>
+            </div>
+
+            <div class="card" id="aksiCard" style="display:none;">
+                <h2>Aksi</h2>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary" id="btnDiagnosis">Mulai Diagnosis</button>
+                    <a class="btn btn-primary" id="linkEstimasi" href="#">Buat Estimasi</a>
+                    <button type="button" class="btn btn-ghost" id="btnUpdateStatus">Update Status</button>
+                    <a class="btn btn-ghost" id="linkPerbaikan" href="#">Detail Perbaikan</a>
+                    <a class="btn btn-ghost" href="teknisi_persetujuan.html">Persetujuan Customer</a>
+                    <a class="btn btn-ghost" id="linkProgres" href="#">Progres Perbaikan</a>
+                </div>
+                <div id="aksiMsg" class="msg"></div>
             </div>
 
             <div id="content"><p class="muted">Memuat detail tiket...</p></div>
@@ -77,6 +88,40 @@
 
         const params = new URLSearchParams(window.location.search);
         const idTiket = params.get('id');
+
+        // Tautan aksi: estimasi & tambah suku cadang dikerjakan di Progres Perbaikan.
+        if (idTiket) {
+            document.getElementById('linkEstimasi').href = 'teknisi_progres.html?id=' + encodeURIComponent(idTiket);
+            document.getElementById('linkPerbaikan').href = 'teknisi_progres.html?id=' + encodeURIComponent(idTiket);
+            document.getElementById('linkProgres').href = 'teknisi_progres.html?id=' + encodeURIComponent(idTiket);
+            document.getElementById('aksiCard').style.display = '';
+        }
+
+        document.getElementById('btnUpdateStatus').addEventListener('click', () => {
+            const card = document.getElementById('statusCard');
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('statusBaru').focus();
+        });
+
+        document.getElementById('btnDiagnosis').addEventListener('click', async () => {
+            const msg = document.getElementById('aksiMsg');
+            msg.className = 'msg';
+            msg.textContent = 'Memulai diagnosis...';
+            try {
+                // Tidak ada status "Diagnosis" di database; diagnosis dimulai
+                // dengan mengubah status tiket menjadi "Dalam Perbaikan".
+                const data = await api('/api/tiket/' + encodeURIComponent(idTiket) + '/status', {
+                    method: 'PATCH',
+                    body: { status: 'Dalam Perbaikan', keterangan: 'Diagnosis dimulai oleh teknisi.' }
+                });
+                msg.className = 'msg ok';
+                msg.textContent = data.message || 'Diagnosis dimulai.';
+                setTimeout(() => window.location.reload(), 800);
+            } catch (err) {
+                msg.className = 'msg error';
+                msg.textContent = err.message;
+            }
+        });
 
         function tabelEstimasi(list) {
             if (!list || list.length === 0) return emptyState('📝', 'Belum ada estimasi untuk tiket ini.');

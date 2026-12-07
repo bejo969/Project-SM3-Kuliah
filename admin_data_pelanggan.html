@@ -68,26 +68,22 @@
                 ]);
                 const map = {};
                 (usersRes.users || []).forEach(u => {
-                    map[u.id_user] = { id: u.id_user, nama: u.nama, email: u.email, username: u.username, no_hp: u.no_hp, tiket: 0, transaksi: 0, konsultasi: 0, terakhir: null };
+                    map[u.id_user] = { id: u.id_user, nama: u.nama, email: u.email, username: u.username, no_hp: u.no_hp, tiket: 0, transaksi: 0, konsultasi: 0 };
                 });
-                function touch(p, dateStr) {
-                    if (dateStr && (!p.terakhir || dateStr > p.terakhir)) p.terakhir = dateStr;
-                }
-                (tiketRes.tiket || []).forEach(t => { if (map[t.id_user]) { map[t.id_user].tiket++; touch(map[t.id_user], t.tgl_masuk); } });
-                (konsultasiRes.konsultasi || []).forEach(k => { if (map[k.id_user]) { map[k.id_user].konsultasi++; touch(map[k.id_user], k.tanggal); } });
-                (transaksiRes.transaksi || []).forEach(tr => { if (map[tr.id_user]) { map[tr.id_user].transaksi++; touch(map[tr.id_user], tr.tanggal); } });
+                (tiketRes.tiket || []).forEach(t => { if (map[t.id_user]) map[t.id_user].tiket++; });
+                (konsultasiRes.konsultasi || []).forEach(k => { if (map[k.id_user]) map[k.id_user].konsultasi++; });
+                (transaksiRes.transaksi || []).forEach(tr => { if (map[tr.id_user]) map[tr.id_user].transaksi++; });
 
-                const rows = Object.values(map).sort((a, b) => (b.terakhir || '').localeCompare(a.terakhir || ''));
+                const rows = Object.values(map).sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
                 const wrap = document.getElementById('pelangganWrap');
                 if (rows.length === 0) {
                     wrap.innerHTML = emptyState('👥', 'Belum ada pelanggan yang terdaftar.');
                     return;
                 }
-                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Username</th><th>No. HP</th><th class="num">Tiket</th><th class="num">Transaksi</th><th class="num">Konsultasi</th><th>Aktivitas Terakhir</th></tr></thead><tbody>' +
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th>Email</th><th>Username</th><th>No. HP</th><th class="num">Jumlah Tiket</th><th class="num">Jumlah Transaksi</th><th class="num">Jumlah Konsultasi</th></tr></thead><tbody>' +
                     rows.map(p =>
-                        '<tr><td>#' + p.id + '</td><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.username || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
-                        '<td class="num">' + p.tiket + '</td><td class="num">' + p.transaksi + '</td><td class="num">' + p.konsultasi + '</td>' +
-                        '<td>' + fmtDate(p.terakhir) + '</td></tr>'
+                        '<tr><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.username || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
+                        '<td class="num">' + p.tiket + '</td><td class="num">' + p.transaksi + '</td><td class="num">' + p.konsultasi + '</td></tr>'
                     ).join('') + '</tbody></table>';
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }

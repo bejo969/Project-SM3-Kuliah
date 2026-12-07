@@ -43,12 +43,29 @@
             </header>
 
             <div class="card">
+                <h2>Filter Periode</h2>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+                    <div class="field" style="margin-bottom: 0;">
+                        <label for="dariTanggal">Dari Tanggal</label>
+                        <input type="date" class="input" id="dariTanggal" style="width: 180px;">
+                    </div>
+                    <div class="field" style="margin-bottom: 0;">
+                        <label for="sampaiTanggal">Sampai Tanggal</label>
+                        <input type="date" class="input" id="sampaiTanggal" style="width: 180px;">
+                    </div>
+                    <button class="btn btn-primary" id="terapkanFilterBtn">Terapkan Filter</button>
+                    <button class="btn btn-ghost" id="resetFilterBtn">Reset</button>
+                </div>
+                <p class="muted" style="margin-top: 10px;" id="periodeLabel">Menampilkan semua periode.</p>
+            </div>
+
+            <div class="card">
                 <h2>Ringkasan Umum</h2>
                 <div class="stat-grid">
                     <div class="stat"><div class="num" id="statTiket">-</div><div class="lbl">Total Tiket Servis</div></div>
+                    <div class="stat"><div class="num" id="statTransaksi">-</div><div class="lbl">Total Transaksi</div></div>
+                    <div class="stat"><div class="num" id="statNilai">-</div><div class="lbl">Pemasukan</div></div>
                     <div class="stat"><div class="num" id="statSelesai">-</div><div class="lbl">Tiket Selesai</div></div>
-                    <div class="stat"><div class="num" id="statNilai">-</div><div class="lbl">Total Nilai Transaksi</div></div>
-                    <div class="stat"><div class="num" id="statKonsultasi">-</div><div class="lbl">Total Konsultasi</div></div>
                 </div>
             </div>
 
@@ -81,47 +98,82 @@
         fillTopbar('login_admin.html', 'Admin');
         document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
 
+        let allTiket = [];
+        let allTransaksi = [];
+        let allKonsultasi = [];
+        let userNames = {};
+
+        function inPeriode(dateStr, dari, sampai) {
+            if (!dateStr) return false;
+            const d = String(dateStr).slice(0, 10);
+            if (dari && d < dari) return false;
+            if (sampai && d > sampai) return false;
+            return true;
+        }
+
+        function renderLaporan() {
+            const dari = document.getElementById('dariTanggal').value;
+            const sampai = document.getElementById('sampaiTanggal').value;
+            const tiket = allTiket.filter(t => inPeriode(t.tgl_masuk, dari, sampai));
+            const transaksi = allTransaksi.filter(tr => inPeriode(tr.tanggal, dari, sampai));
+            const konsultasi = allKonsultasi.filter(k => inPeriode(k.tanggal, dari, sampai));
+            document.getElementById('periodeLabel').textContent =
+                (dari || sampai)
+                    ? 'Menampilkan periode ' + (dari || 'awal') + ' sampai ' + (sampai || 'akhir') + '.'
+                    : 'Menampilkan semua periode.';
+
+            const selesai = tiket.filter(t => t.status === 'Selesai').length;
+            const totalNilai = transaksi.reduce((sum, tr) => sum + Number(tr.total || 0), 0);
+            document.getElementById('statTiket').textContent = tiket.length;
+            document.getElementById('statTransaksi').textContent = transaksi.length;
+            document.getElementById('statNilai').textContent = fmtRp(totalNilai);
+            document.getElementById('statSelesai').textContent = selesai;
+
+            const perStatus = {};
+            tiket.forEach(t => { perStatus[t.status] = (perStatus[t.status] || 0) + 1; });
+            const statusRows = Object.entries(perStatus).sort((a, b) => b[1] - a[1]);
+            const perStatusWrap = document.getElementById('perStatusWrap');
+            if (statusRows.length === 0) perStatusWrap.innerHTML = emptyState('📊', 'Belum ada tiket untuk dilaporkan.');
+            else perStatusWrap.innerHTML = '<table class="tbl"><thead><tr><th>Status</th><th class="num">Jumlah Tiket</th></tr></thead><tbody>' +
+                statusRows.map(([s, n]) => '<tr><td>' + statusPill(s) + '</td><td class="num">' + n + '</td></tr>').join('') + '</tbody></table>';
+
+            const perKanal = {};
+            konsultasi.forEach(k => { perKanal[k.kanal || '-'] = (perKanal[k.kanal || '-'] || 0) + 1; });
+            const kanalRows = Object.entries(perKanal).sort((a, b) => b[1] - a[1]);
+            const perKanalWrap = document.getElementById('perKanalWrap');
+            if (kanalRows.length === 0) perKanalWrap.innerHTML = emptyState('💬', 'Belum ada konsultasi untuk dilaporkan.');
+            else perKanalWrap.innerHTML = '<table class="tbl"><thead><tr><th>Kanal</th><th class="num">Jumlah Konsultasi</th></tr></thead><tbody>' +
+                kanalRows.map(([k, n]) => '<tr><td>' + esc(k) + '</td><td class="num">' + n + '</td></tr>').join('') + '</tbody></table>';
+
+            const transaksiWrap = document.getElementById('transaksiWrap');
+            if (transaksi.length === 0) transaksiWrap.innerHTML = emptyState('🧾', 'Belum ada transaksi.');
+            else transaksiWrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Pelanggan</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>' +
+                transaksi.slice(0, 10).map(tr =>
+                    '<tr><td>#' + tr.id_transaksi + '</td><td>' + esc(userNames[tr.id_user] || ('Pelanggan #' + tr.id_user)) + '</td><td>' + fmtDate(tr.tanggal) + '</td>' +
+                    '<td class="num">' + fmtRp(tr.total) + '</td><td>' + statusPill(tr.status) + '</td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('terapkanFilterBtn').addEventListener('click', renderLaporan);
+        document.getElementById('resetFilterBtn').addEventListener('click', () => {
+            document.getElementById('dariTanggal').value = '';
+            document.getElementById('sampaiTanggal').value = '';
+            renderLaporan();
+        });
+
         (async () => {
             try {
-                const [tiketRes, transaksiRes, konsultasiRes] = await Promise.all([
+                const [tiketRes, transaksiRes, konsultasiRes, usersRes] = await Promise.all([
                     api('/api/tiket'),
                     api('/api/transaksi'),
-                    api('/api/konsultasi')
+                    api('/api/konsultasi'),
+                    api('/api/users').catch(function () { return { users: [] }; })
                 ]);
-                const tiket = tiketRes.tiket || [];
-                const transaksi = transaksiRes.transaksi || [];
-                const konsultasi = konsultasiRes.konsultasi || [];
-
-                const selesai = tiket.filter(t => t.status === 'Selesai').length;
-                const totalNilai = transaksi.reduce((sum, tr) => sum + Number(tr.total || 0), 0);
-                document.getElementById('statTiket').textContent = tiket.length;
-                document.getElementById('statSelesai').textContent = selesai;
-                document.getElementById('statNilai').textContent = fmtRp(totalNilai);
-                document.getElementById('statKonsultasi').textContent = konsultasi.length;
-
-                const perStatus = {};
-                tiket.forEach(t => { perStatus[t.status] = (perStatus[t.status] || 0) + 1; });
-                const statusRows = Object.entries(perStatus).sort((a, b) => b[1] - a[1]);
-                const perStatusWrap = document.getElementById('perStatusWrap');
-                if (statusRows.length === 0) perStatusWrap.innerHTML = emptyState('📊', 'Belum ada tiket untuk dilaporkan.');
-                else perStatusWrap.innerHTML = '<table class="tbl"><thead><tr><th>Status</th><th class="num">Jumlah Tiket</th></tr></thead><tbody>' +
-                    statusRows.map(([s, n]) => '<tr><td>' + statusPill(s) + '</td><td class="num">' + n + '</td></tr>').join('') + '</tbody></table>';
-
-                const perKanal = {};
-                konsultasi.forEach(k => { perKanal[k.kanal || '-'] = (perKanal[k.kanal || '-'] || 0) + 1; });
-                const kanalRows = Object.entries(perKanal).sort((a, b) => b[1] - a[1]);
-                const perKanalWrap = document.getElementById('perKanalWrap');
-                if (kanalRows.length === 0) perKanalWrap.innerHTML = emptyState('💬', 'Belum ada konsultasi untuk dilaporkan.');
-                else perKanalWrap.innerHTML = '<table class="tbl"><thead><tr><th>Kanal</th><th class="num">Jumlah Konsultasi</th></tr></thead><tbody>' +
-                    kanalRows.map(([k, n]) => '<tr><td>' + esc(k) + '</td><td class="num">' + n + '</td></tr>').join('') + '</tbody></table>';
-
-                const transaksiWrap = document.getElementById('transaksiWrap');
-                if (transaksi.length === 0) transaksiWrap.innerHTML = emptyState('🧾', 'Belum ada transaksi.');
-                else transaksiWrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Pelanggan</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>' +
-                    transaksi.slice(0, 10).map(tr =>
-                        '<tr><td>#' + tr.id_transaksi + '</td><td>Pelanggan #' + tr.id_user + '</td><td>' + fmtDate(tr.tanggal) + '</td>' +
-                        '<td class="num">' + fmtRp(tr.total) + '</td><td>' + statusPill(tr.status) + '</td></tr>'
-                    ).join('') + '</tbody></table>';
+                allTiket = tiketRes.tiket || [];
+                allTransaksi = transaksiRes.transaksi || [];
+                allKonsultasi = konsultasiRes.konsultasi || [];
+                (usersRes.users || []).forEach(u => { userNames[u.id_user] = u.nama; });
+                renderLaporan();
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
                 document.getElementById('perStatusWrap').innerHTML =

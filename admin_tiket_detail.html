@@ -49,9 +49,10 @@
             <div class="card" id="assignCard" style="display:none">
                 <h2>Tugaskan Teknisi</h2>
                 <div class="field">
-                    <label for="teknisiId">ID Teknisi</label>
-                    <input type="number" min="1" class="input" id="teknisiId" placeholder="Contoh: 1" style="max-width: 260px;">
-                    <p class="muted" style="margin-top: 6px;">Masukkan ID teknisi yang terdaftar. Akun demo: 1 — Teknisi ServiQo.</p>
+                    <label for="teknisiSelect">Pilih Teknisi</label>
+                    <select class="input" id="teknisiSelect" style="max-width: 320px;">
+                        <option value="">Memuat daftar teknisi...</option>
+                    </select>
                 </div>
                 <button class="btn btn-primary" id="assignBtn">Tugaskan Teknisi</button>
                 <p class="msg" id="assignMsg"></p>
@@ -93,6 +94,25 @@
 
         const params = new URLSearchParams(window.location.search);
         const tiketId = params.get('id');
+        let userMap = {};
+        let teknisiNames = {};
+
+        async function loadLookups() {
+            try {
+                const [usersRes, teknisiRes] = await Promise.all([
+                    api('/api/users').catch(function () { return { users: [] }; }),
+                    api('/api/teknisi').catch(function () { return { teknisi: [] }; })
+                ]);
+                (usersRes.users || []).forEach(u => { userMap[u.id_user] = u; });
+                (teknisiRes.teknisi || []).forEach(x => { teknisiNames[x.id_teknisi] = x.nama; });
+                const sel = document.getElementById('teknisiSelect');
+                const list = teknisiRes.teknisi || [];
+                sel.innerHTML = list.length === 0
+                    ? '<option value="">Belum ada teknisi terdaftar</option>'
+                    : '<option value="">— Pilih teknisi —</option>' + list.map(x =>
+                        '<option value="' + x.id_teknisi + '">' + esc(x.nama || ('Teknisi #' + x.id_teknisi)) + (x.keahlian ? ' — ' + esc(x.keahlian) : '') + '</option>').join('');
+            } catch (err) { /* lookup gagal: nama tetap tampil sebagai ID */ }
+        }
 
         async function loadDetail() {
             const content = document.getElementById('content');
@@ -105,15 +125,27 @@
                 const t = d.tiket;
                 document.getElementById('pageTitle').textContent = 'Detail Tiket #' + t.id_tiket;
                 document.getElementById('statusSelect').value = t.status;
+                if (t.id_teknisi) document.getElementById('teknisiSelect').value = String(t.id_teknisi);
 
+                const pelanggan = userMap[t.id_user];
                 let html = '<div class="card"><h2>Informasi Tiket</h2><dl class="kv">' +
                     '<dt>ID Tiket</dt><dd>#' + t.id_tiket + '</dd>' +
-                    '<dt>ID Pelanggan</dt><dd>Pelanggan #' + t.id_user + '</dd>' +
-                    '<dt>Teknisi</dt><dd>' + (t.id_teknisi ? 'Teknisi #' + t.id_teknisi : 'Belum ditugaskan') + '</dd>' +
+                    '<dt>Pelanggan</dt><dd>' + esc(pelanggan ? pelanggan.nama : ('Pelanggan #' + t.id_user)) + '</dd>' +
+                    '<dt>Teknisi</dt><dd>' + esc(t.id_teknisi ? (teknisiNames[t.id_teknisi] || ('Teknisi #' + t.id_teknisi)) : 'Belum ditugaskan') + '</dd>' +
                     '<dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
                     '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
                     '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd>' +
                     '<dt>Status</dt><dd>' + statusPill(t.status) + '</dd></dl></div>';
+
+                html += '<div class="card"><h2>Pelanggan</h2>';
+                if (!pelanggan) html += '<p class="muted">Data pelanggan #' + t.id_user + ' tidak ditemukan.</p>';
+                else html += '<dl class="kv">' +
+                    '<dt>Nama</dt><dd>' + esc(pelanggan.nama || '-') + '</dd>' +
+                    '<dt>Email</dt><dd>' + esc(pelanggan.email || '-') + '</dd>' +
+                    '<dt>Username</dt><dd>' + esc(pelanggan.username || '-') + '</dd>' +
+                    '<dt>No. HP</dt><dd>' + esc(pelanggan.no_hp || '-') + '</dd>' +
+                    '<dt>Alamat</dt><dd>' + esc(pelanggan.alamat || '-') + '</dd></dl>';
+                html += '</div>';
 
                 if (d.perangkat) {
                     const p = d.perangkat;
@@ -164,11 +196,11 @@
         }
 
         document.getElementById('assignBtn').addEventListener('click', async () => {
-            const idTeknisi = Number(document.getElementById('teknisiId').value);
+            const idTeknisi = Number(document.getElementById('teknisiSelect').value);
             const msg = document.getElementById('assignMsg');
             msg.textContent = '';
             msg.className = 'msg';
-            if (!idTeknisi) { msg.textContent = 'Masukkan ID teknisi terlebih dahulu.'; msg.classList.add('error'); return; }
+            if (!idTeknisi) { msg.textContent = 'Pilih teknisi terlebih dahulu.'; msg.classList.add('error'); return; }
             try {
                 await api('/api/tiket/' + tiketId + '/assign', { method: 'PATCH', body: { id_teknisi: idTeknisi } });
                 msg.textContent = 'Teknisi berhasil ditugaskan.';
@@ -199,7 +231,7 @@
             }
         });
 
-        loadDetail();
+        loadLookups().then(loadDetail);
     </script>
 </body>
 </html>

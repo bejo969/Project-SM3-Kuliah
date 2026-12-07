@@ -13,8 +13,6 @@
             <nav class="menu">
                 <a href="dashboard_teknisi.html" class="active"><span class="ico">🏠</span>Dashboard</a>
                 <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
-                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
-                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
                 <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
                 <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
                 <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
@@ -36,11 +34,6 @@
                         <div class="role" id="topbarRole">Teknisi</div>
                     </div>
                 </div>
-            </div>
-
-            <div class="card">
-                <h2>Profil Teknisi</h2>
-                <p id="profile">Memuat data akun...</p>
             </div>
 
             <div class="stat-grid" style="margin-bottom:20px;">
@@ -78,9 +71,6 @@
                 const me = await fillTopbar('login_teknisi.html', 'Teknisi');
                 const u = me;
                 document.getElementById('greetTitle').textContent = 'Hallo, ' + (firstName(u.nama) || 'Teknisi') + '!';
-                document.getElementById('profile').textContent =
-                    'Nama: ' + u.nama + ' | Email: ' + (u.email || '-') + ' | Username: ' + (u.username || '-') +
-                    ' | No. HP: ' + (u.no_hp || '-') + ' | Keahlian: ' + (u.keahlian || '-');
 
                 const tiket = await api('/api/tiket');
                 const rows = tiket.tiket || [];
@@ -115,7 +105,6 @@
                 }
             } catch (err) {
                 if (err.message === 'unauthorized') return; // sudah dialihkan fillTopbar
-                document.getElementById('profile').textContent = 'Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.';
                 document.getElementById('tiketWrap').innerHTML = emptyState('⚠️', 'Tidak bisa memuat tiket. Pastikan server jalan di localhost:3000.');
             }
         })();

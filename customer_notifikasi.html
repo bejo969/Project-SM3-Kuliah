@@ -78,6 +78,27 @@
             <p class="muted" style="margin-top:12px">Pengaturan ini hanya tersimpan lokal di perangkat ini (localStorage) dan belum tersambung ke backend.</p>
             <p class="msg ok" id="setMessage" role="status" aria-live="polite"></p>
         </div>
+
+        <div class="card">
+            <h2>Pengaturan Akun</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="bahasaAkun">Bahasa</label>
+                    <select id="bahasaAkun" class="input">
+                        <option>Bahasa Indonesia</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="zonaWaktuAkun">Zona Waktu</label>
+                    <select id="zonaWaktuAkun" class="input">
+                        <option>WIB (GMT+7)</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="simpanAkunBtn" type="button">Simpan</button>
+            <p class="muted" style="margin-top:12px">Pengaturan ini hanya tersimpan lokal di perangkat ini (localStorage) dan belum tersambung ke backend.</p>
+            <p class="msg ok" id="akunMessage" role="status" aria-live="polite"></p>
+        </div>
     </main>
 </div>
 <script src="assets/serviqo.js"></script>
@@ -111,6 +132,22 @@
     document.getElementById('setPembayaran').checked = settings.pembayaran;
     ['setSemua', 'setTiket', 'setPembayaran'].forEach(id => {
         document.getElementById(id).addEventListener('change', saveSettings);
+    });
+
+    // Pengaturan akun (Bahasa + Zona Waktu) — Figma Desktop-11.
+    // Disimpan di localStorage saja, seperti pengaturan notifikasi.
+    const AKUN_KEY = 'serviqo_akun_settings';
+    try {
+        const a = JSON.parse(localStorage.getItem(AKUN_KEY) || '{}');
+        if (a.bahasa) document.getElementById('bahasaAkun').value = a.bahasa;
+        if (a.zonaWaktu) document.getElementById('zonaWaktuAkun').value = a.zonaWaktu;
+    } catch (e) { /* abaikan pengaturan lama yang rusak */ }
+    document.getElementById('simpanAkunBtn').addEventListener('click', () => {
+        localStorage.setItem(AKUN_KEY, JSON.stringify({
+            bahasa: document.getElementById('bahasaAkun').value,
+            zonaWaktu: document.getElementById('zonaWaktuAkun').value
+        }));
+        document.getElementById('akunMessage').textContent = 'Pengaturan akun tersimpan di perangkat ini.';
     });
 
     (async () => {

@@ -81,10 +81,10 @@
                     wrap.innerHTML = emptyState('🔧', 'Belum ada teknisi yang terdaftar.');
                     return;
                 }
-                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Keahlian</th><th>Email</th><th>No. HP</th><th class="num">Tiket Ditugaskan</th><th class="num">Selesai</th><th class="num">Aktif</th><th>Status</th></tr></thead><tbody>' +
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th>Keahlian</th><th>Email</th><th>No. HP</th><th class="num">Jumlah Tiket</th><th>Status</th></tr></thead><tbody>' +
                     rows.map(p =>
-                        '<tr><td>#' + p.id + '</td><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.keahlian || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
-                        '<td class="num">' + p.total + '</td><td class="num">' + p.selesai + '</td><td class="num">' + p.aktif + '</td>' +
+                        '<tr><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.keahlian || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
+                        '<td class="num">' + p.total + '</td>' +
                         '<td>' + (p.aktif > 0 ? statusPill('Aktif') : '<span class="pill pill-gray">Belum Ada Tugas</span>') + '</td></tr>'
                     ).join('') + '</tbody></table>';
             } catch (err) {

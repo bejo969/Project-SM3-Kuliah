@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ServiQo - Detail Tiket</title>
     <link rel="stylesheet" href="assets/serviqo.css">
+    <style>
+        /* Stepper status servis ala Figma: Dibuat -> Diagnosis -> Menunggu Persetujuan -> Dalam Perbaikan -> QC -> Selesai */
+        .steps { list-style: none; display: flex; gap: 0; margin: 6px 0 2px; padding: 0; }
+        .steps li { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); position: relative; padding-top: 26px; }
+        .steps li .dot { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; background: #DCE6F0; border: 2px solid #FFF; box-shadow: 0 0 0 2px #DCE6F0; }
+        .steps li::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px; background: #DCE6F0; }
+        .steps li:first-child::before { display: none; }
+        .steps li.done { color: var(--navy); }
+        .steps li.done .dot { background: var(--navy); box-shadow: 0 0 0 2px var(--navy); }
+        .steps li.done::before { background: var(--navy); }
+        .steps li.active { color: var(--navy); }
+        .steps li.active .dot { background: var(--sky); box-shadow: 0 0 0 2px var(--navy); }
+    </style>
 </head>
 <body>
 <div class="layout">
@@ -82,6 +95,16 @@
                 '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
                 '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd>' +
                 '</dl></div>';
+
+            // Stepper status servis ala Figma: Dibuat -> Diagnosis -> Menunggu Persetujuan -> Dalam Perbaikan -> QC -> Selesai.
+            // Tahap dihitung dari status tiket saat ini + riwayat status yang tercatat di database.
+            const STEPS = ['Dibuat', 'Diagnosis', 'Menunggu Persetujuan', 'Dalam Perbaikan', 'QC', 'Selesai'];
+            const stepRank = { 'Dibuat': 0, 'Diagnosis': 1, 'Ditugaskan': 1, 'Menunggu Persetujuan': 2, 'Disetujui': 2, 'Dalam Perbaikan': 3, 'Menunggu Suku Cadang': 3, 'Menunggu QC': 4, 'Selesai': 5 };
+            const rankOf = (s) => (s in stepRank ? stepRank[s] : -1);
+            const currentRank = Math.max.apply(null, [rankOf(t.status)].concat(riwayat.map(r => rankOf(r.status))).concat([0]));
+            html += '<div class="card"><h2>Status Servis</h2><ol class="steps">' + STEPS.map((s, i) =>
+                '<li class="' + (i < currentRank ? 'done' : (i === currentRank ? (currentRank === STEPS.length - 1 ? 'done' : 'active') : '')) + '"><span class="dot"></span><span>' + s + '</span></li>').join('') + '</ol>' +
+                ((t.status === 'Ditolak' || t.status === 'Dibatalkan') ? '<p class="msg error" style="margin-top:12px">Tiket ini ' + esc(String(t.status).toLowerCase()) + '.</p>' : '') + '</div>';
 
             // Estimasi
             html += '<div class="card"><h2>Estimasi Biaya</h2>';

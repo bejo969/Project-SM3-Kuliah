@@ -118,11 +118,11 @@
                 wrap.innerHTML = emptyState('🧰', 'Belum ada suku cadang.');
                 return;
             }
-            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th class="num">Harga</th><th class="num">Stok</th><th>Status</th><th>Ubah Stok</th></tr></thead><tbody>' +
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th class="num">Harga</th><th class="num">Stok</th><th>Aksi</th></tr></thead><tbody>' +
                 allSuku.map(s =>
-                    '<tr><td>#' + s.id_suku_cadang + '</td><td>' + esc(s.nama) + '</td><td class="num">' + fmtRp(s.harga) + '</td>' +
-                    '<td class="num">' + s.stok + '</td><td>' + statusPill(s.stok > 0 ? 'Tersedia' : 'Tidak Tersedia') + '</td>' +
-                    '<td><input type="number" min="0" class="input" style="width: 90px; display: inline-block;" id="stok-' + s.id_suku_cadang + '" value="' + s.stok + '"> ' +
+                    '<tr><td>' + esc(s.nama) + '</td><td class="num">' + fmtRp(s.harga) + '</td>' +
+                    '<td class="num">' + s.stok + '</td>' +
+                    '<td><input type="number" min="0" class="input" style="width: 90px; display: inline-block;" id="stok-' + s.id_suku_cadang + '" value="' + s.stok + '" aria-label="Stok ' + esc(s.nama) + '"> ' +
                     '<button class="btn btn-sky btn-sm" onclick="updateStok(' + s.id_suku_cadang + ')">Simpan</button></td></tr>'
                 ).join('') + '</tbody></table>';
         }

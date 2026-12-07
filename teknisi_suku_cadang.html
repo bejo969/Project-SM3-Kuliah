@@ -13,8 +13,6 @@
             <nav class="menu">
                 <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
                 <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
-                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
-                <a href="teknisi_progres.html"><span class="ico">📈</span>Progres Perbaikan</a>
                 <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
                 <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
                 <a href="teknisi_suku_cadang.html" class="active"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
@@ -44,30 +42,28 @@
             </div>
 
             <div class="card">
-                <h2>Pakai Suku Cadang untuk Tiket</h2>
-                <p class="muted" style="margin-bottom:14px;">Pengadaan dan penambahan stok hanya bisa dilakukan oleh admin.</p>
-                <form id="pakaiForm">
+                <h2>Pengajuan Pengadaan</h2>
+                <p class="muted" style="margin-bottom:14px;">Ajukan penambahan stok suku cadang. Pengadaan diproses oleh admin; pemakaian suku cadang untuk perbaikan dilakukan dari halaman Progres Perbaikan.</p>
+                <form id="pengadaanForm">
                     <div class="form-grid">
-                        <div class="field">
-                            <label for="pilihTiket">Tiket</label>
-                            <select id="pilihTiket" class="input" required>
-                                <option value="">— Memuat tiket... —</option>
-                            </select>
-                        </div>
                         <div class="field">
                             <label for="pilihSukuCadang">Suku Cadang</label>
                             <select id="pilihSukuCadang" class="input" required>
                                 <option value="">— Memuat suku cadang... —</option>
                             </select>
                         </div>
+                        <div class="field">
+                            <label for="jumlahPengadaan">Jumlah</label>
+                            <input type="number" id="jumlahPengadaan" class="input" min="1" value="1" required>
+                        </div>
                     </div>
-                    <div class="field" style="max-width:220px;">
-                        <label for="jumlahPakai">Jumlah</label>
-                        <input type="number" id="jumlahPakai" class="input" min="1" value="1" required>
+                    <div class="field">
+                        <label for="supplierPengadaan">Supplier</label>
+                        <input type="text" id="supplierPengadaan" class="input" placeholder="Contoh: PT Suku Cadang Jaya">
                     </div>
                     <p class="muted" id="stokInfo"></p>
-                    <button type="submit" class="btn btn-primary">Tambah ke Perbaikan</button>
-                    <div id="pakaiMsg" class="msg"></div>
+                    <button type="submit" class="btn btn-primary">Ajukan Pengadaan</button>
+                    <div id="pengadaanMsg" class="msg"></div>
                 </form>
             </div>
         </main>
@@ -101,9 +97,9 @@
                     wrap.innerHTML = emptyState('⚙️', 'Belum ada data suku cadang.');
                     return;
                 }
-                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th class="num">Harga</th><th class="num">Stok</th><th>Ketersediaan</th></tr></thead><tbody>' +
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th class="num">Harga</th><th class="num">Stok</th></tr></thead><tbody>' +
                     daftarSukuCadang.map(s =>
-                        '<tr><td>' + esc(s.nama) + '</td><td class="num">' + fmtRp(s.harga) + '</td><td class="num">' + s.stok + '</td><td>' + statusPill(Number(s.stok) > 0 ? 'Tersedia' : 'Tidak Tersedia') + '</td></tr>'
+                        '<tr><td>' + esc(s.nama) + '</td><td class="num">' + fmtRp(s.harga) + '</td><td class="num">' + s.stok + '</td></tr>'
                     ).join('') + '</tbody></table>';
             } catch (err) {
                 if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
@@ -113,28 +109,23 @@
 
         (async () => {
             muatStok();
-            try {
-                const data = await api('/api/tiket');
-                const rows = data.tiket || [];
-                const sel = document.getElementById('pilihTiket');
-                sel.innerHTML = rows.length === 0
-                    ? '<option value="">— Belum ada tiket —</option>'
-                    : '<option value="">— Pilih tiket —</option>' + rows.map(t =>
-                        '<option value="' + t.id_tiket + '">#' + t.id_tiket + ' — ' + esc(t.keluhan || '-') + ' (' + esc(t.status) + ')</option>'
-                    ).join('');
-            } catch (err) { /* daftar tiket gagal: form menampilkan pesan saat dipakai */ }
         })();
 
-        document.getElementById('pakaiForm').addEventListener('submit', async (e) => {
+        document.getElementById('pengadaanForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const msg = document.getElementById('pakaiMsg');
-            msg.className = 'msg'; msg.textContent = 'Menyimpan...';
+            const msg = document.getElementById('pengadaanMsg');
+            msg.className = 'msg'; msg.textContent = 'Mengirim pengajuan...';
             try {
-                const data = await api('/api/tiket/' + encodeURIComponent(document.getElementById('pilihTiket').value) + '/detail-perbaikan', {
+                const data = await api('/api/pengadaan', {
                     method: 'POST',
-                    body: { id_suku_cadang: Number(document.getElementById('pilihSukuCadang').value), jumlah: Number(document.getElementById('jumlahPakai').value) }
+                    body: {
+                        id_suku_cadang: Number(document.getElementById('pilihSukuCadang').value),
+                        jumlah: Number(document.getElementById('jumlahPengadaan').value),
+                        supplier: document.getElementById('supplierPengadaan').value.trim() || undefined
+                    }
                 });
-                msg.className = 'msg ok'; msg.textContent = data.message || 'Suku cadang ditambahkan ke perbaikan.';
+                msg.className = 'msg ok'; msg.textContent = data.message || 'Pengajuan pengadaan berhasil dikirim.';
+                document.getElementById('pengadaanForm').reset();
                 muatStok();
             } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
         });

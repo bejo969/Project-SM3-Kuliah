@@ -13,8 +13,6 @@
             <nav class="menu">
                 <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
                 <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
-                <a href="teknisi_persetujuan.html"><span class="ico">✅</span>Persetujuan Customer</a>
-                <a href="teknisi_progres.html" class="active"><span class="ico">📈</span>Progres Perbaikan</a>
                 <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
                 <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
                 <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
@@ -133,6 +131,17 @@
         let tiketTerpilih = null;
         let daftarSukuCadang = [];
 
+        function tabelPerbaikan(list) {
+            if (!list || list.length === 0) return emptyState('⚙️', 'Belum ada suku cadang yang dipakai untuk perbaikan ini.');
+            let total = 0;
+            const rows = list.map(d => {
+                total += Number(d.subtotal || 0);
+                return '<tr><td>' + esc(d.nama_suku_cadang || ('Suku cadang #' + d.id_suku_cadang)) + '</td><td class="num">' + d.jumlah + '</td><td class="num">' + fmtRp(d.subtotal) + '</td></tr>';
+            }).join('');
+            return '<table class="tbl"><thead><tr><th>Suku Cadang</th><th class="num">Jumlah</th><th class="num">Subtotal</th></tr></thead><tbody>' + rows +
+                '<tr><td colspan="2" style="font-weight:700;">Total</td><td class="num" style="font-weight:700;">' + fmtRp(total) + '</td></tr></tbody></table>';
+        }
+
         function timelineRiwayat(list) {
             if (!list || list.length === 0) return emptyState('📋', 'Belum ada riwayat status.');
             return '<ul class="timeline">' + list.map(r =>
@@ -153,6 +162,7 @@
                     '<dl class="kv" style="margin-top:14px;"><dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
                     '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
                     '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd></dl>' +
+                    '<h3>Detail Perbaikan</h3>' + tabelPerbaikan(data.detail_perbaikan) +
                     '<h3>Riwayat Status</h3>' + timelineRiwayat(data.riwayat_status) +
                     '<p style="margin-top:14px;"><a class="btn btn-ghost btn-sm" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Lihat Detail Lengkap</a></p></div>';
                 document.getElementById('formWrap').style.display = '';
