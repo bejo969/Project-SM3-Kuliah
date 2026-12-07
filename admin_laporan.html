@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Laporan</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-admin page-laporan">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html" class="active">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
+            </nav>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
+                </div>
+            </header>
+        <div class="page-head">
+            <h1>Laporan Service Center</h1>
+            <p class="sub">Ringkasan kinerja ServiQo yang dihitung langsung dari data API.</p>
+        </div>
+
+            <div class="filter-section">
+                <label for="dariTanggal">Dari tanggal</label>
+                <input type="date" class="input" id="dariTanggal">
+                <label for="sampaiTanggal">Sampai tanggal</label>
+                <input type="date" class="input" id="sampaiTanggal">
+                <button class="btn-cari" id="terapkanFilterBtn">Cari</button>
+                <button class="btn btn-ghost" id="resetFilterBtn">Reset</button>
+            </div>
+            <p class="muted" id="periodeLabel">Menampilkan semua periode.</p>
+
+            <div class="card">
+                <h2>Ringkasan Umum</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card"><div class="metric-title">Total Tiket Servis</div><div class="metric-value" id="statTiket">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Total Transaksi</div><div class="metric-value" id="statTransaksi">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Pemasukan</div><div class="metric-value" id="statNilai">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Tiket Selesai</div><div class="metric-value" id="statSelesai">-</div></div>
+                    <div class="metric-card"><div class="metric-title">Dibatalkan</div><div class="metric-value" id="statBatal">-</div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Tiket per Status</h2>
+                <div id="perStatusWrap">
+                    <p class="muted">Memuat laporan...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Channel Terbanyak</h2>
+                <div id="perKanalWrap">
+                    <p class="muted">Memuat laporan...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Transaksi Terbaru</h2>
+                <div id="transaksiWrap">
+                    <p class="muted">Memuat laporan...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        let allTiket = [];
+        let allTransaksi = [];
+        let allKonsultasi = [];
+        let userNames = {};
+
+        function inPeriode(dateStr, dari, sampai) {
+            if (!dateStr) return false;
+            const d = String(dateStr).slice(0, 10);
+            if (dari && d < dari) return false;
+            if (sampai && d > sampai) return false;
+            return true;
+        }
+
+        function renderLaporan() {
+            const dari = document.getElementById('dariTanggal').value;
+            const sampai = document.getElementById('sampaiTanggal').value;
+            const tiket = allTiket.filter(t => inPeriode(t.tgl_masuk, dari, sampai));
+            const transaksi = allTransaksi.filter(tr => inPeriode(tr.tanggal, dari, sampai));
+            const konsultasi = allKonsultasi.filter(k => inPeriode(k.tanggal, dari, sampai));
+            document.getElementById('periodeLabel').textContent =
+                (dari || sampai)
+                    ? 'Menampilkan periode ' + (dari || 'awal') + ' sampai ' + (sampai || 'akhir') + '.'
+                    : 'Menampilkan semua periode.';
+
+            const selesai = tiket.filter(t => t.status === 'Selesai').length;
+            const totalNilai = transaksi.reduce((sum, tr) => sum + Number(tr.total || 0), 0);
+            document.getElementById('statTiket').textContent = tiket.length;
+            document.getElementById('statTransaksi').textContent = transaksi.length;
+            document.getElementById('statNilai').textContent = fmtRp(totalNilai);
+            document.getElementById('statSelesai').textContent = selesai;
+            const batal = tiket.filter(t => t.status === 'Dibatalkan').length;
+            document.getElementById('statBatal').textContent = batal;
+
+            const perStatus = {};
+            tiket.forEach(t => { perStatus[t.status] = (perStatus[t.status] || 0) + 1; });
+            const statusRows = Object.entries(perStatus).sort((a, b) => b[1] - a[1]);
+            const perStatusWrap = document.getElementById('perStatusWrap');
+            if (statusRows.length === 0) perStatusWrap.innerHTML = emptyState('📊', 'Belum ada tiket untuk dilaporkan.');
+            else perStatusWrap.innerHTML = '<table class="tbl"><thead><tr><th>Status</th><th class="num">Jumlah Tiket</th></tr></thead><tbody>' +
+                statusRows.map(([s, n]) => '<tr><td>' + statusPill(s) + '</td><td class="num">' + n + '</td></tr>').join('') + '</tbody></table>';
+
+            const perKanal = {};
+            konsultasi.forEach(k => { perKanal[k.kanal || '-'] = (perKanal[k.kanal || '-'] || 0) + 1; });
+            const kanalRows = Object.entries(perKanal).sort((a, b) => b[1] - a[1]);
+            const perKanalWrap = document.getElementById('perKanalWrap');
+            if (kanalRows.length === 0) perKanalWrap.innerHTML = emptyState('💬', 'Belum ada konsultasi untuk dilaporkan.');
+            else {
+                const totalKanal = konsultasi.length;
+                const kanalColors = { 'WhatsApp': '#31D2F2', 'Instagram': '#F361DC', 'Messenger': '#60AFFF', 'Telepon': '#1A407A' };
+                let accK = 0;
+                const stopsK = kanalRows.map(function (row) {
+                    const from = accK / totalKanal * 100;
+                    accK += row[1];
+                    const to = accK / totalKanal * 100;
+                    return (kanalColors[row[0]] || '#000000') + ' ' + from.toFixed(1) + '% ' + to.toFixed(1) + '%';
+                }).join(', ');
+                perKanalWrap.innerHTML = '<div class="chart-container">' +
+                    '<div class="pie-chart" style="background: conic-gradient(' + stopsK + ')"></div>' +
+                    '<ul class="chart-legend">' +
+                    kanalRows.map(function (row) {
+                        return '<li class="legend-item"><span class="dot" style="background:' + (kanalColors[row[0]] || '#000000') + '"></span><span class="legend-text">' + esc(row[0]) + '</span><span class="legend-val">' + Math.round(row[1] / totalKanal * 100) + '%</span></li>';
+                    }).join('') + '</ul></div>';
+            }
+
+            const transaksiWrap = document.getElementById('transaksiWrap');
+            if (transaksi.length === 0) transaksiWrap.innerHTML = emptyState('🧾', 'Belum ada transaksi.');
+            else transaksiWrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Pelanggan</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>' +
+                transaksi.slice(0, 10).map(tr =>
+                    '<tr><td>#' + tr.id_transaksi + '</td><td>' + esc(userNames[tr.id_user] || ('Pelanggan #' + tr.id_user)) + '</td><td>' + fmtDate(tr.tanggal) + '</td>' +
+                    '<td class="num">' + fmtRp(tr.total) + '</td><td>' + statusPill(tr.status) + '</td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('terapkanFilterBtn').addEventListener('click', renderLaporan);
+        document.getElementById('resetFilterBtn').addEventListener('click', () => {
+            document.getElementById('dariTanggal').value = '';
+            document.getElementById('sampaiTanggal').value = '';
+            renderLaporan();
+        });
+
+        (async () => {
+            try {
+                const [tiketRes, transaksiRes, konsultasiRes, usersRes] = await Promise.all([
+                    api('/api/tiket'),
+                    api('/api/transaksi'),
+                    api('/api/konsultasi'),
+                    api('/api/users').catch(function () { return { users: [] }; })
+                ]);
+                allTiket = tiketRes.tiket || [];
+                allTransaksi = transaksiRes.transaksi || [];
+                allKonsultasi = konsultasiRes.konsultasi || [];
+                (usersRes.users || []).forEach(u => { userNames[u.id_user] = u.nama; });
+                renderLaporan();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('perStatusWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
+    </script>
+</body>
+</html>

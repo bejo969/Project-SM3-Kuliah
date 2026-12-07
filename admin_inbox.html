@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Omnichannel Inbox</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-admin page-inbox">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html" class="active">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
+            </nav>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
+                </div>
+            </header>
+        <div class="page-head">
+            <h1>Omnichannel Inbox</h1>
+            <p class="sub">Pesan konsultasi pelanggan dari WhatsApp, Instagram, Messenger, dan Telepon.</p>
+        </div>
+
+            <div class="card inbox-card">
+                <div class="row-between">
+                    <h2 style="margin-bottom:0">Daftar Konsultasi</h2>
+                    <select id="filterKanal" class="input" style="width: 200px;">
+                        <option value="">Semua Kanal</option>
+                        <option value="WhatsApp">WhatsApp</option>
+                        <option value="Instagram">Instagram</option>
+                        <option value="Messenger">Messenger</option>
+                        <option value="Telepon">Telepon</option>
+                    </select>
+                </div>
+                <p class="muted" id="kanalCounts" style="margin-top:10px"></p>
+                <div id="inboxWrap" style="margin-top: 14px;">
+                    <p class="muted">Memuat konsultasi...</p>
+                </div>
+            </div>
+
+            <div class="card" id="detailCard" style="display:none">
+                <h2>Detail Konsultasi</h2>
+                <dl class="kv" id="detailKv"></dl>
+                <div class="field" style="margin-top: 16px;">
+                    <label for="statusSelect">Ubah Status</label>
+                    <select id="statusSelect" class="input" style="max-width: 260px;">
+                        <option value="Baru">Baru</option>
+                        <option value="Dijawab">Dijawab</option>
+                        <option value="Selesai">Selesai</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="saveStatusBtn">Simpan Status</button>
+                <p class="msg" id="statusMsg"></p>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        let allKonsultasi = [];
+        let selectedId = null;
+        let userNames = {};
+
+        function renderList() {
+            const kanal = document.getElementById('filterKanal').value;
+            const counts = {};
+            allKonsultasi.forEach(function (k) { counts[k.kanal] = (counts[k.kanal] || 0) + 1; });
+            document.getElementById('kanalCounts').textContent =
+                ['WhatsApp', 'Instagram', 'Messenger', 'Telepon'].map(function (c) {
+                    return c + ': ' + (counts[c] || 0);
+                }).join('  ·  ') + '  ·  Total: ' + allKonsultasi.length;
+            const rows = kanal ? allKonsultasi.filter(k => k.kanal === kanal) : allKonsultasi;
+            const wrap = document.getElementById('inboxWrap');
+            if (rows.length === 0) {
+                wrap.innerHTML = emptyState('💬', kanal ? 'Tidak ada konsultasi dari kanal ' + kanal + '.' : 'Belum ada konsultasi masuk.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Kanal</th><th>Pelanggan</th><th>Kontak</th><th>Pesan</th><th>Tanggal</th><th>Status</th><th></th></tr></thead><tbody>' +
+                rows.map(k =>
+                    '<tr><td>#' + k.id_konsultasi + '</td><td>' + esc(k.kanal || '-') + '</td><td>' + esc(userNames[k.id_user] || ('Pelanggan #' + k.id_user)) + '</td><td>' + esc(k.kontak || '-') + '</td>' +
+                    '<td>' + esc((k.pesan || '-').length > 60 ? (k.pesan || '').slice(0, 60) + '…' : (k.pesan || '-')) + '</td>' +
+                    '<td>' + fmtDate(k.tanggal) + '</td><td>' + statusPill(k.status) + '</td>' +
+                    '<td><button class="btn-detail" onclick="showDetail(' + k.id_konsultasi + ')">Lihat</button></td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        function showDetail(id) {
+            const k = allKonsultasi.find(x => x.id_konsultasi === id);
+            if (!k) return;
+            selectedId = id;
+            document.getElementById('detailKv').innerHTML =
+                '<dt>ID Konsultasi</dt><dd>#' + k.id_konsultasi + '</dd>' +
+                '<dt>Kanal</dt><dd>' + esc(k.kanal || '-') + '</dd>' +
+                '<dt>Kontak</dt><dd>' + esc(k.kontak || '-') + '</dd>' +
+                '<dt>ID Pelanggan</dt><dd>#' + k.id_user + ' — ' + esc(userNames[k.id_user] || ('Pelanggan #' + k.id_user)) + '</dd>' +
+                '<dt>Tanggal</dt><dd>' + fmtDate(k.tanggal) + '</dd>' +
+                '<dt>Status</dt><dd>' + statusPill(k.status) + '</dd>' +
+                '<dt>Pesan</dt><dd>' + esc(k.pesan || '-') + '</dd>';
+            document.getElementById('statusSelect').value = k.status;
+            document.getElementById('statusMsg').textContent = '';
+            document.getElementById('detailCard').style.display = '';
+            document.getElementById('detailCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        document.getElementById('filterKanal').addEventListener('change', renderList);
+
+        document.getElementById('saveStatusBtn').addEventListener('click', async () => {
+            if (!selectedId) return;
+            const status = document.getElementById('statusSelect').value;
+            const msg = document.getElementById('statusMsg');
+            msg.textContent = '';
+            msg.className = 'msg';
+            try {
+                await api('/api/konsultasi/' + selectedId + '/status', { method: 'PATCH', body: { status } });
+                msg.textContent = 'Status konsultasi berhasil diperbarui.';
+                msg.classList.add('ok');
+                await loadInbox();
+                showDetail(selectedId);
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                msg.textContent = err.message || 'Gagal memperbarui status.';
+                msg.classList.add('error');
+            }
+        });
+
+        async function loadInbox() {
+            try {
+                const [data, usersRes] = await Promise.all([
+                    api('/api/konsultasi'),
+                    api('/api/users').catch(function () { return { users: [] }; })
+                ]);
+                allKonsultasi = data.konsultasi || [];
+                (usersRes.users || []).forEach(function (u) { userNames[u.id_user] = u.nama; });
+                renderList();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('inboxWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        }
+        loadInbox();
+    </script>
+</body>
+</html>

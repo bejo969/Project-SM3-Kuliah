@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Data Tiket Servis</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-admin page-tiket">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html" class="active">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
+            </nav>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
+                </div>
+            </header>
+        <div class="page-head">
+            <h1>Data Tiket Servis</h1>
+            <p class="sub">Semua tiket servis yang masuk ke ServiQo.</p>
+        </div>
+
+            <div class="card">
+                <div class="row-between">
+                    <h2 style="margin-bottom:0">Daftar Tiket</h2>
+                    <div class="filter-bar">
+                        <div class="search-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><input type="search" id="searchTiket" class="input" placeholder="Cari ID, pelanggan, perangkat, keluhan..."></div>
+                        <div class="status-filter"><select id="filterStatus" class="input">
+                        <option value="">Semua Status</option>
+                        <option value="Dibuat">Dibuat</option>
+                        <option value="Ditugaskan">Ditugaskan</option>
+                        <option value="Diagnosis">Diagnosis</option>
+                        <option value="Menunggu Persetujuan">Menunggu Persetujuan</option>
+                        <option value="Disetujui">Disetujui</option>
+                        <option value="Ditolak">Ditolak</option>
+                        <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                        <option value="Menunggu Suku Cadang">Menunggu Suku Cadang</option>
+                        <option value="Menunggu QC">Menunggu QC</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Dibatalkan">Dibatalkan</option>
+                    </select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+                    </div>
+                </div>
+                <div id="tiketWrap" style="margin-top: 14px;">
+                    <p class="muted">Memuat tiket...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        let allTiket = [];
+        let userNames = {};
+        let teknisiNames = {};
+        let perangkatLabels = {};
+
+        function perangkatLabel(t) {
+            const p = perangkatLabels[t.id_perangkat];
+            if (!p) return 'Perangkat #' + t.id_perangkat;
+            return [p.jenis, p.merek, p.model].filter(Boolean).join(' ') || ('Perangkat #' + t.id_perangkat);
+        }
+
+        function renderTable() {
+            const status = document.getElementById('filterStatus').value;
+            const q = document.getElementById('searchTiket').value.trim().toLowerCase();
+            let rows = status ? allTiket.filter(t => t.status === status) : allTiket.slice();
+            if (q) {
+                rows = rows.filter(t =>
+                    String(t.id_tiket).includes(q) ||
+                    (userNames[t.id_user] || '').toLowerCase().includes(q) ||
+                    perangkatLabel(t).toLowerCase().includes(q) ||
+                    (t.keluhan || '').toLowerCase().includes(q)
+                );
+            }
+            const wrap = document.getElementById('tiketWrap');
+            if (rows.length === 0) {
+                wrap.innerHTML = emptyState('🎫', q ? 'Tidak ada tiket yang cocok dengan pencarian "' + q + '".' : (status ? 'Tidak ada tiket dengan status ' + status + '.' : 'Belum ada tiket servis.'));
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Pelanggan</th><th>Perangkat</th><th>Keluhan</th><th>Teknisi</th><th>Status</th><th>Tgl Masuk</th><th>Aksi</th></tr></thead><tbody>' +
+                rows.map(t =>
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(userNames[t.id_user] || ('Pelanggan #' + t.id_user)) + '</td><td>' + esc(perangkatLabel(t)) + '</td><td>' + esc(t.keluhan || '-') + '</td>' +
+                    '<td>' + esc(t.id_teknisi ? (teknisiNames[t.id_teknisi] || ('Teknisi #' + t.id_teknisi)) : '-') + '</td><td>' + statusPill(t.status) + '</td>' +
+                    '<td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                    '<td><a href="admin_tiket_detail.html?id=' + t.id_tiket + '" class="btn-detail">Detail</a></td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('filterStatus').addEventListener('change', renderTable);
+        document.getElementById('searchTiket').addEventListener('input', renderTable);
+
+        (async () => {
+            try {
+                const [tiketRes, usersRes, teknisiRes, perangkatRes] = await Promise.all([
+                    api('/api/tiket'),
+                    api('/api/users').catch(function () { return { users: [] }; }),
+                    api('/api/teknisi').catch(function () { return { teknisi: [] }; }),
+                    api('/api/perangkat').catch(function () { return { perangkat: [] }; })
+                ]);
+                allTiket = tiketRes.tiket || [];
+                (usersRes.users || []).forEach(u => { userNames[u.id_user] = u.nama; });
+                (teknisiRes.teknisi || []).forEach(x => { teknisiNames[x.id_teknisi] = x.nama; });
+                (perangkatRes.perangkat || []).forEach(p => { perangkatLabels[p.id_perangkat] = p; });
+                renderTable();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('tiketWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Pengaturan Profil</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-admin page-profil">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html" class="active">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
+            </nav>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
+                </div>
+            </header>
+        <div class="page-head">
+            <h1>Profil Saya</h1>
+            <p class="sub">Data akun admin yang sedang masuk.</p>
+        </div>
+
+            <div class="card">
+                <h2>Profil Admin</h2>
+                <div id="profilWrap">
+                    <p class="muted">Memuat profil...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Ubah Profil</h2>
+                <form id="profilForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="fNama">Nama</label>
+                            <input class="input" id="fNama" type="text" required>
+                        </div>
+                        <div class="field">
+                            <label for="fEmail">Email</label>
+                            <input class="input" id="fEmail" type="email" disabled>
+                        </div>
+                        <div class="field">
+                            <label for="fUsername">Username</label>
+                            <input class="input" id="fUsername" type="text" disabled placeholder="Tidak ada username untuk akun admin">
+                        </div>
+                        <div class="field">
+                            <label for="fNoHp">No. HP</label>
+                            <input class="input" id="fNoHp" type="tel" disabled placeholder="Tidak tersedia untuk akun admin">
+                        </div>
+                        <div class="field">
+                            <label for="fAlamat">Alamat</label>
+                            <input class="input" id="fAlamat" type="text" disabled placeholder="Tidak tersedia untuk akun admin">
+                        </div>
+                    </div>
+                    <p class="muted" style="margin-bottom:12px">Hanya Nama yang bisa diubah. Email dan Username tidak bisa diubah dari sini, sedangkan No. HP dan Alamat tidak ada di data akun admin.</p>
+                    <button class="btn btn-blue" type="submit">Simpan Profil</button>
+                    <p class="msg" id="profilMsg"></p>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Ubah Password</h2>
+                <form id="passwordForm">
+                    <div class="field">
+                        <label for="fPassLama">Password Lama</label>
+                        <input class="input" id="fPassLama" type="password" required>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="fPassBaru">Password Baru (min. 6 karakter)</label>
+                            <input class="input" id="fPassBaru" type="password" required>
+                        </div>
+                        <div class="field">
+                            <label for="fPassKonfirmasi">Konfirmasi Password Baru</label>
+                            <input class="input" id="fPassKonfirmasi" type="password" required>
+                        </div>
+                    </div>
+                    <button class="btn btn-blue" type="submit">Ubah Password</button>
+                    <p class="msg" id="passwordMsg"></p>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        function renderProfil(u) {
+            document.getElementById('profilWrap').innerHTML = '<dl class="kv">' +
+                '<dt>Nama</dt><dd>' + esc(u.nama || '-') + '</dd>' +
+                '<dt>Email</dt><dd>' + esc(u.email || '-') + '</dd>' +
+                '<dt>Peran</dt><dd>' + esc(u.role || 'Admin') + '</dd></dl>';
+            document.getElementById('fNama').value = u.nama || '';
+            document.getElementById('fEmail').value = u.email || '';
+            document.getElementById('fUsername').value = u.username || '';
+            document.getElementById('fNoHp').value = u.no_hp || '';
+            document.getElementById('fAlamat').value = u.alamat || '';
+        }
+
+        document.getElementById('profilForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const msg = document.getElementById('profilMsg');
+            msg.textContent = ''; msg.className = 'msg';
+            try {
+                const res = await api('/api/auth/me', { method: 'PUT', body: {
+                    nama: document.getElementById('fNama').value.trim()
+                }});
+                msg.textContent = res.message || 'Profil berhasil diperbarui.';
+                msg.classList.add('ok');
+                renderProfil(res.user);
+                fillTopbar('login_admin.html', 'Admin').catch(function () {});
+            } catch (err) {
+                msg.textContent = err.message || 'Gagal menyimpan profil.';
+                msg.classList.add('error');
+            }
+        });
+
+        document.getElementById('passwordForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const msg = document.getElementById('passwordMsg');
+            msg.textContent = ''; msg.className = 'msg';
+            const baru = document.getElementById('fPassBaru').value;
+            if (baru !== document.getElementById('fPassKonfirmasi').value) {
+                msg.textContent = 'Konfirmasi password baru tidak sama.';
+                msg.classList.add('error');
+                return;
+            }
+            try {
+                const res = await api('/api/auth/change-password', { method: 'POST', body: {
+                    oldPassword: document.getElementById('fPassLama').value,
+                    newPassword: baru
+                }});
+                msg.textContent = res.message || 'Password berhasil diubah.';
+                msg.classList.add('ok');
+                document.getElementById('passwordForm').reset();
+            } catch (err) {
+                msg.textContent = err.message || 'Gagal mengubah password.';
+                msg.classList.add('error');
+            }
+        });
+
+        (async () => {
+            try {
+                const me = await api('/api/auth/me');
+                renderProfil(me.user);
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('profilWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
+    </script>
+</body>
+</html>

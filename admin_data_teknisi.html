@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Data Teknisi</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-admin page-teknisi">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="admin_inbox.html">Omnichannel Inbox</a>
+                <a href="admin_data_pelanggan.html">Data Pelanggan</a>
+                <a href="admin_data_tiket.html">Tiket Servis</a>
+                <a href="admin_chatbot.html">Chatbot</a>
+                <a href="admin_data_teknisi.html" class="active">Data Teknisi</a>
+                <a href="admin_suku_cadang.html">Daftar Suku Cadang</a>
+                <a href="admin_laporan.html">Laporan</a>
+                <div class="spacer"></div>
+                <a href="admin_profil.html">Profil</a>
+                <a href="admin_info_service_center.html">Informasi</a>
+                <button class="logout-link" id="logoutBtn">Keluar</button>
+            </nav>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="who">
+                    <a class="bell" href="admin_inbox.html" title="Omnichannel Inbox"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Admin</div></div></span>
+                </div>
+            </header>
+        <div class="page-head">
+            <h1>Data Teknisi</h1>
+            <p class="sub">Semua teknisi yang terdaftar di ServiQo beserta beban tugasnya.</p>
+        </div>
+
+            <div class="card table-card">
+                <h2>Daftar Teknisi</h2>
+                <p class="muted" style="margin-bottom: 14px;">Nama, keahlian, dan kontak diambil dari daftar teknisi terdaftar. Jumlah tiket dihitung dari tiket servis yang ditugaskan kepada masing-masing teknisi. Status "Aktif" berarti teknisi sedang menangani tiket yang belum selesai.</p>
+                <div class="search-container"><div class="search-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><input type="text" id="searchTeknisi" placeholder="Cari nama..."></div></div>
+                <div id="teknisiWrap">
+                    <p class="muted">Memuat data teknisi...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_admin.html');
+        fillTopbar('login_admin.html', 'Admin');
+
+        let allTeknisi = [];
+
+        function renderTeknisi(rows) {
+            const wrap = document.getElementById('teknisiWrap');
+            if (rows.length === 0) {
+                const q = document.getElementById('searchTeknisi').value.trim();
+                wrap.innerHTML = emptyState('🔧', q ? 'Tidak ada teknisi yang cocok dengan pencarian "' + q + '".' : 'Belum ada teknisi yang terdaftar.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th>Keahlian</th><th>Email</th><th>No. HP</th><th class="num">Jumlah Tiket</th><th class="num">Tugas Aktif</th><th class="num">Selesai</th><th>Status</th></tr></thead><tbody>' +
+                rows.map(p =>
+                    '<tr><td>' + esc(p.nama || '-') + '</td><td>' + esc(p.keahlian || '-') + '</td><td>' + esc(p.email || '-') + '</td><td>' + esc(p.no_hp || '-') + '</td>' +
+                    '<td class="num">' + p.total + '</td><td class="num">' + p.aktif + '</td><td class="num">' + p.selesai + '</td>' +
+                    '<td><div class="status-block ' + (p.aktif > 0 ? 'aktif' : 'nonaktif') + '" title="' + (p.aktif > 0 ? 'Aktif' : 'Belum Ada Tugas') + '"></div></td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('searchTeknisi').addEventListener('input', function () {
+            const q = this.value.trim().toLowerCase();
+            renderTeknisi(q ? allTeknisi.filter(function (p) {
+                return (p.nama || '').toLowerCase().indexOf(q) !== -1 ||
+                    (p.keahlian || '').toLowerCase().indexOf(q) !== -1 ||
+                    (p.email || '').toLowerCase().indexOf(q) !== -1;
+            }) : allTeknisi);
+        });
+        document.getElementById('logoutBtn').addEventListener('click', () => logout('login_admin.html'));
+
+        (async () => {
+            try {
+                const [teknisiRes, tiketRes] = await Promise.all([
+                    api('/api/teknisi'),
+                    api('/api/tiket')
+                ]);
+                const map = {};
+                (teknisiRes.teknisi || []).forEach(x => {
+                    map[x.id_teknisi] = { id: x.id_teknisi, nama: x.nama, keahlian: x.keahlian, email: x.email, no_hp: x.no_hp, total: 0, selesai: 0, aktif: 0 };
+                });
+                (tiketRes.tiket || []).forEach(t => {
+                    if (!t.id_teknisi || !map[t.id_teknisi]) return;
+                    const p = map[t.id_teknisi];
+                    p.total++;
+                    if (t.status === 'Selesai') p.selesai++;
+                    else if (t.status !== 'Dibatalkan') p.aktif++;
+                });
+                allTeknisi = Object.values(map).sort((a, b) => b.total - a.total);
+                renderTeknisi(allTeknisi);
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_admin.html'); return; }
+                document.getElementById('teknisiWrap').innerHTML =
+                    '<p class="muted">Tidak bisa terhubung ke backend. Pastikan server jalan di localhost:3000.</p>';
+            }
+        })();
+    </script>
+</body>
+</html>
