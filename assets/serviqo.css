@@ -161,6 +161,23 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .bubble.them { align-self: flex-start; background: #EAF2FB; color: var(--ink); border-bottom-left-radius: 4px; }
 .bubble .time { display: block; font-size: 11px; opacity: .7; margin-top: 4px; }
 
+/* ---------- Donat status & keuangan (dashboard admin) ---------- */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.donut-wrap { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.donut { width: 150px; height: 150px; border-radius: 50%; flex-shrink: 0; position: relative; background: #E8EDF2; }
+.donut::after { content: ""; position: absolute; inset: 32px; background: #FFF; border-radius: 50%; }
+.donut-center { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; text-align: center; }
+.donut-center .n { font-size: 24px; font-weight: 700; color: var(--navy); line-height: 1.1; }
+.donut-center .l { font-size: 11px; color: var(--muted); }
+.legend { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.legend li { display: flex; align-items: center; gap: 9px; }
+.legend .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.legend .cnt { margin-left: auto; font-weight: 700; padding-left: 16px; }
+.finance-big { font-size: 30px; font-weight: 700; color: var(--navy); }
+.finance-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.finance-up { color: var(--green); font-weight: 600; }
+.finance-down { color: var(--red); font-weight: 600; }
+
 @media (max-width: 860px) {
   .layout { flex-direction: column; }
   .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px; }
