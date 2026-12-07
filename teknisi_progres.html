@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Progres Perbaikan</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-teknisi">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
+                </div>
+            </div>
+            <div class="content-body">
+            <div class="page-head">
+                <a class="back-link" href="teknisi_persetujuan.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Kembali ke Persetujuan Customer</a>
+                <h1 class="page-title">Progres Perbaikan</h1>
+                <p class="sub">Pilih tiket untuk melihat progres dan memperbarui pengerjaan.</p>
+            </div>
+
+
+            <div class="card">
+                <div class="field" style="margin-bottom:0;">
+                    <label for="pilihTiket">Pilih Tiket</label>
+                    <select id="pilihTiket" class="input">
+                        <option value="">— Memuat tiket... —</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="detailWrap"></div>
+
+            <div id="formWrap" style="display:none;">
+                <div class="card">
+                    <h2>Ubah Status</h2>
+                    <form id="statusForm">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="statusBaru">Status Baru</label>
+                                <select id="statusBaru" class="input" required>
+                                    <option>Dibuat</option>
+                                    <option>Ditugaskan</option>
+                                    <option>Menunggu Persetujuan</option>
+                                    <option>Disetujui</option>
+                                    <option>Ditolak</option>
+                                    <option>Dalam Perbaikan</option>
+                                    <option>Menunggu QC</option>
+                                    <option>Selesai</option>
+                                    <option>Dibatalkan</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="statusKeterangan">Keterangan (opsional)</label>
+                                <input type="text" id="statusKeterangan" class="input" placeholder="Contoh: Suku cadang terpasang, lanjut QC">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Simpan Status</button>
+                        <div id="statusMsg" class="msg"></div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Tambah Suku Cadang ke Perbaikan</h2>
+                    <form id="sukuCadangForm">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="pilihSukuCadang">Suku Cadang</label>
+                                <select id="pilihSukuCadang" class="input" required>
+                                    <option value="">— Memuat suku cadang... —</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="jumlahSukuCadang">Jumlah</label>
+                                <input type="number" id="jumlahSukuCadang" class="input" min="1" value="1" required>
+                            </div>
+                        </div>
+                        <p class="muted" id="stokInfo"></p>
+                        <button type="submit" class="btn btn-primary">Tambah ke Perbaikan</button>
+                        <div id="sukuCadangMsg" class="msg"></div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Buat Estimasi</h2>
+                    <p class="muted" style="margin-bottom:14px;">Satu tiket hanya bisa punya satu estimasi. Setelah dibuat, estimasi menunggu persetujuan customer.</p>
+                    <form id="estimasiForm">
+                        <div class="field">
+                            <label for="hasilDiagnosis">Hasil Diagnosis</label>
+                            <textarea id="hasilDiagnosis" class="input" rows="3" placeholder="Contoh: Baterai menggelembung dan perlu diganti"></textarea>
+                        </div>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="biayaEstimasi">Biaya (Rp)</label>
+                                <input type="number" id="biayaEstimasi" class="input" min="0" required placeholder="Contoh: 250000">
+                            </div>
+                            <div class="field">
+                                <label for="waktuHari">Waktu Pengerjaan (hari)</label>
+                                <input type="number" id="waktuHari" class="input" min="1" placeholder="Contoh: 2">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Buat Estimasi</button>
+                        <div id="estimasiMsg" class="msg"></div>
+                    </form>
+                </div>
+            </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        let tiketTerpilih = null;
+        let daftarSukuCadang = [];
+
+        function tabelPerbaikan(list) {
+            if (!list || list.length === 0) return emptyState('⚙️', 'Belum ada suku cadang yang dipakai untuk perbaikan ini.');
+            let total = 0;
+            const rows = list.map(d => {
+                total += Number(d.subtotal || 0);
+                return '<tr><td>' + esc(d.nama_suku_cadang || ('Suku cadang #' + d.id_suku_cadang)) + '</td><td class="num">' + d.jumlah + '</td><td class="num">' + fmtRp(d.subtotal) + '</td></tr>';
+            }).join('');
+            return '<table class="tbl"><thead><tr><th>Suku Cadang</th><th class="num">Jumlah</th><th class="num">Subtotal</th></tr></thead><tbody>' + rows +
+                '<tr><td colspan="2" style="font-weight:700;">Total</td><td class="num" style="font-weight:700;">' + fmtRp(total) + '</td></tr></tbody></table>';
+        }
+
+        function timelineRiwayat(list) {
+            if (!list || list.length === 0) return emptyState('📋', 'Belum ada riwayat status.');
+            return '<ul class="timeline">' + list.map(r =>
+                '<li><div class="t">' + esc(r.status) + '</div><div class="d">' + fmtDate(r.tanggal) + (r.keterangan ? ' — ' + esc(r.keterangan) : '') + '</div></li>'
+            ).join('') + '</ul>';
+        }
+
+        async function muatProgres(id) {
+            const wrap = document.getElementById('detailWrap');
+            wrap.innerHTML = '<p class="muted">Memuat progres...</p>';
+            try {
+                const data = await api('/api/tiket/' + encodeURIComponent(id));
+                const t = data.tiket;
+                tiketTerpilih = t;
+                document.getElementById('statusBaru').value = t.status;
+                const est0 = (data.estimasi && data.estimasi[0]) || null;
+                const stSetuju = est0 ? est0.status_persetujuan : 'Belum ada estimasi';
+                const clsSetuju = stSetuju === 'Disetujui' ? 'badge-green' : 'badge-orange';
+                const clsKerja = t.status === 'Selesai' ? 'badge-green' : 'badge-orange';
+                wrap.innerHTML =
+                    '<div class="status-bar"><div class="status-item"><span>Status Persetujuan</span><div class="' + clsSetuju + '">' + esc(stSetuju) + '</div></div>' +
+                    '<div class="status-item"><span>Status Pekerjaan</span><div class="' + clsKerja + '">' + esc(t.status) + '</div></div></div>' +
+                    '<div class="card"><div class="row-between"><h2 style="margin-bottom:0;">Tiket #' + t.id_tiket + '</h2><span>' + esc(t.status) + '</span></div>' +
+                    '<dl class="kv" style="margin-top:14px;"><dt>Keluhan</dt><dd>' + esc(t.keluhan || '-') + '</dd>' +
+                    '<dt>Tanggal Masuk</dt><dd>' + fmtDate(t.tgl_masuk) + '</dd>' +
+                    '<dt>Tanggal Selesai</dt><dd>' + fmtDate(t.tgl_selesai) + '</dd></dl>' +
+                    '<h3>Detail Perbaikan</h3>' + tabelPerbaikan(data.detail_perbaikan) +
+                    '<h3>Riwayat Status</h3>' + timelineRiwayat(data.riwayat_status) +
+                    '<p style="margin-top:14px;"><a class="btn-detail" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Lihat Detail Lengkap</a></p></div>';
+                document.getElementById('formWrap').style.display = '';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                wrap.innerHTML = emptyState('⚠️', 'Gagal memuat progres: ' + err.message);
+                document.getElementById('formWrap').style.display = 'none';
+            }
+        }
+
+        document.getElementById('pilihTiket').addEventListener('change', (e) => {
+            if (e.target.value) muatProgres(e.target.value);
+            else { document.getElementById('detailWrap').innerHTML = ''; document.getElementById('formWrap').style.display = 'none'; }
+        });
+
+        function isiOpsiSukuCadang() {
+            const sel = document.getElementById('pilihSukuCadang');
+            sel.innerHTML = '<option value="">— Pilih suku cadang —</option>' + daftarSukuCadang.map(s =>
+                '<option value="' + s.id_suku_cadang + '">' + esc(s.nama) + ' — ' + fmtRp(s.harga) + ' (stok: ' + s.stok + ')</option>'
+            ).join('');
+        }
+        document.getElementById('pilihSukuCadang').addEventListener('change', (e) => {
+            const s = daftarSukuCadang.find(x => String(x.id_suku_cadang) === e.target.value);
+            document.getElementById('stokInfo').textContent = s ? ('Stok tersedia: ' + s.stok + ' — Harga: ' + fmtRp(s.harga) + ' per unit.') : '';
+        });
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                const rows = data.tiket || [];
+                const sel = document.getElementById('pilihTiket');
+                if (rows.length === 0) {
+                    sel.innerHTML = '<option value="">— Belum ada tiket —</option>';
+                } else {
+                    sel.innerHTML = '<option value="">— Pilih tiket —</option>' + rows.map(t =>
+                        '<option value="' + t.id_tiket + '">#' + t.id_tiket + ' — ' + esc(t.keluhan || '-') + ' (' + esc(t.status) + ')</option>'
+                    ).join('');
+                    const p = new URLSearchParams(window.location.search).get('id');
+                    if (p) { sel.value = p; muatProgres(p); }
+                }
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('detailWrap').innerHTML = emptyState('⚠️', 'Gagal memuat tiket: ' + err.message);
+            }
+            try {
+                const sc = await api('/api/suku-cadang');
+                daftarSukuCadang = sc.suku_cadang || [];
+                isiOpsiSukuCadang();
+            } catch (err) { /* daftar suku cadang gagal dimuat: form tetap menampilkan pesan saat dipakai */ }
+        })();
+
+        document.getElementById('statusForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!tiketTerpilih) return;
+            const msg = document.getElementById('statusMsg');
+            msg.className = 'msg'; msg.textContent = 'Menyimpan...';
+            try {
+                const data = await api('/api/tiket/' + tiketTerpilih.id_tiket + '/status', {
+                    method: 'PATCH',
+                    body: { status: document.getElementById('statusBaru').value, keterangan: document.getElementById('statusKeterangan').value.trim() || undefined }
+                });
+                msg.className = 'msg ok'; msg.textContent = data.message || 'Status tiket diperbarui.';
+                muatProgres(tiketTerpilih.id_tiket);
+            } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
+        });
+
+        document.getElementById('sukuCadangForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!tiketTerpilih) return;
+            const msg = document.getElementById('sukuCadangMsg');
+            msg.className = 'msg'; msg.textContent = 'Menyimpan...';
+            try {
+                const data = await api('/api/tiket/' + tiketTerpilih.id_tiket + '/detail-perbaikan', {
+                    method: 'POST',
+                    body: { id_suku_cadang: Number(document.getElementById('pilihSukuCadang').value), jumlah: Number(document.getElementById('jumlahSukuCadang').value) }
+                });
+                msg.className = 'msg ok'; msg.textContent = data.message || 'Suku cadang ditambahkan ke perbaikan.';
+                const sc = await api('/api/suku-cadang');
+                daftarSukuCadang = sc.suku_cadang || [];
+                isiOpsiSukuCadang();
+                muatProgres(tiketTerpilih.id_tiket);
+            } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
+        });
+
+        document.getElementById('estimasiForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!tiketTerpilih) return;
+            const msg = document.getElementById('estimasiMsg');
+            msg.className = 'msg'; msg.textContent = 'Menyimpan...';
+            try {
+                const data = await api('/api/tiket/' + tiketTerpilih.id_tiket + '/estimasi', {
+                    method: 'POST',
+                    body: {
+                        hasil_diagnosis: document.getElementById('hasilDiagnosis').value.trim() || undefined,
+                        biaya: Number(document.getElementById('biayaEstimasi').value),
+                        waktu_hari: document.getElementById('waktuHari').value ? Number(document.getElementById('waktuHari').value) : undefined
+                    }
+                });
+                msg.className = 'msg ok'; msg.textContent = data.message || 'Estimasi berhasil dibuat.';
+                muatProgres(tiketTerpilih.id_tiket);
+            } catch (err) {
+                // 409: estimasi sudah ada — tampilkan pesan backend apa adanya.
+                msg.className = 'msg error'; msg.textContent = err.message;
+            }
+        });
+    </script>
+</body>
+</html>

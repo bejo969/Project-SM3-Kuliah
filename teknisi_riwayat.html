@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Riwayat Servis</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-teknisi">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
+                <a href="teknisi_riwayat.html" class="active"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
+                </div>
+            </div>
+            <div class="content-body">
+            <div class="page-head">
+                <h1 class="page-title">Riwayat Servis</h1>
+                <p class="sub">Tiket yang sudah Anda selesaikan.</p>
+            </div>
+
+
+            <div class="filter-bar">
+                <div class="search-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="searchInput" placeholder="Cari berdasarkan No. Tiket atau Keluhan">
+                </div>
+                <div class="date-picker-box">
+                    <input type="date" id="startDate" title="Dari Tanggal">
+                </div>
+                <div class="date-picker-box">
+                    <input type="date" id="endDate" title="Sampai Tanggal">
+                </div>
+                <button class="btn-search-date" id="btnFilterDate" type="button">Cari</button>
+            </div>
+            <div class="table-container">
+                <div id="riwayatWrap"><p class="muted">Memuat riwayat...</p></div>
+            </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket?status=Selesai');
+                const rows = data.tiket || [];
+                const wrap = document.getElementById('riwayatWrap');
+                if (rows.length === 0) {
+                    wrap.innerHTML = emptyState('📋', 'Belum ada tiket selesai. Tiket yang sudah berstatus Selesai akan tampil di sini.');
+                    return;
+                }
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>ID</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Tgl Selesai</th><th></th></tr></thead><tbody>' +
+                    rows.map(t =>
+                        '<tr data-date="' + String(t.tgl_selesai || '').slice(0, 10) + '"><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + esc(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td><td>' + fmtDate(t.tgl_selesai) + '</td>' +
+                        '<td><a class="btn-detail" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('riwayatWrap').innerHTML = emptyState('⚠️', 'Gagal memuat riwayat: ' + err.message);
+            }
+        })();
+
+        // Filter ala file teman: cari kata kunci + rentang tanggal selesai.
+        function filterRiwayat() {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            document.querySelectorAll('#riwayatWrap tbody tr').forEach(function (row) {
+                const teks = row.textContent.toLowerCase();
+                const d = row.getAttribute('data-date') || '';
+                let ok = !q || teks.includes(q);
+                if (start && d < start) ok = false;
+                if (end && d > end) ok = false;
+                row.style.display = ok ? '' : 'none';
+            });
+        }
+        document.getElementById('searchInput').addEventListener('input', filterRiwayat);
+        document.getElementById('btnFilterDate').addEventListener('click', filterRiwayat);
+    </script>
+</body>
+</html>

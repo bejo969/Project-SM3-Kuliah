@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Persetujuan Customer</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-teknisi">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
+                </div>
+            </div>
+            <div class="content-body">
+            <div class="page-head">
+                <h1 class="page-title">Persetujuan Customer</h1>
+                <p class="sub">Pantau estimasi yang menunggu keputusan customer.</p>
+            </div>
+
+
+            <div class="card">
+                <p class="muted">Teknisi hanya memantau halaman ini. Persetujuan atau penolakan estimasi dilakukan oleh customer dari akunnya sendiri.</p>
+            </div>
+
+            <div class="card">
+                <h2>Menunggu Persetujuan</h2>
+                <div id="menungguWrap"><p class="muted">Memuat estimasi...</p></div>
+            </div>
+
+            <div class="card">
+                <h2>Sudah Diputuskan</h2>
+                <div id="diputuskanWrap"><p class="muted">Memuat estimasi...</p></div>
+            </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        function barisEstimasi(e, t) {
+            return '<tr><td>#' + t.id_tiket + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + esc(e.hasil_diagnosis || '-') + '</td><td class="num">' + fmtRp(e.biaya) + '</td><td>' + esc(e.waktu_hari == null ? '-' : e.waktu_hari + ' hari') + '</td><td>' + esc(e.status_persetujuan) + '</td>' +
+                '<td><a class="btn-detail" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>';
+        }
+        function tabelEstimasi(list) {
+            if (list.length === 0) return null;
+            return '<table class="tbl"><thead><tr><th>Tiket</th><th>Keluhan</th><th>Diagnosis</th><th class="num">Biaya</th><th>Waktu</th><th>Persetujuan</th><th></th></tr></thead><tbody>' +
+                list.map(x => barisEstimasi(x.estimasi, x.tiket)).join('') + '</tbody></table>';
+        }
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                const tiketList = data.tiket || [];
+                const menunggu = [];
+                const diputuskan = [];
+                for (const t of tiketList) {
+                    try {
+                        const est = await api('/api/tiket/' + t.id_tiket + '/estimasi');
+                        (est.estimasi || []).forEach(e => {
+                            if (e.status_persetujuan === 'Menunggu') menunggu.push({ estimasi: e, tiket: t });
+                            else diputuskan.push({ estimasi: e, tiket: t });
+                        });
+                    } catch (e) { /* tiket tanpa estimasi / tidak bisa diakses: lewati */ }
+                }
+                const tMenunggu = tabelEstimasi(menunggu);
+                document.getElementById('menungguWrap').innerHTML = tMenunggu || emptyState('✅', 'Tidak ada estimasi yang menunggu persetujuan customer.');
+                const tDiputuskan = tabelEstimasi(diputuskan);
+                document.getElementById('diputuskanWrap').innerHTML = tDiputuskan || emptyState('📋', 'Belum ada estimasi yang disetujui atau ditolak.');
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('menungguWrap').innerHTML = emptyState('⚠️', 'Gagal memuat estimasi: ' + err.message);
+                document.getElementById('diputuskanWrap').innerHTML = '';
+            }
+        })();
+    </script>
+</body>
+</html>

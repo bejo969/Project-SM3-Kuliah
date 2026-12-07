@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Daftar Permintaan Suku Cadang</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-teknisi">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html" class="active"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
+                </div>
+            </div>
+            <div class="content-body">
+            <div class="page-head">
+                <div class="header-section">
+                    <h1 class="page-title">Daftar Permintaan Suku Cadang</h1>
+                    <button class="btn-add-request" id="btnOpenModal" type="button">+ Tambah Permintaan</button>
+                </div>
+                <p class="sub">Stok suku cadang dan pemakaian untuk perbaikan.</p>
+            </div>
+
+
+            <div class="table-container">
+                <div id="stokWrap"><p class="muted">Memuat suku cadang...</p></div>
+            </div>
+            <p class="muted" style="margin-top:14px;">Ajukan penambahan stok suku cadang. Pengajuan langsung tercatat dan stok bertambah; pengajuan teknisi tercatat tanpa admin. Pemakaian suku cadang untuk perbaikan dilakukan dari halaman Progres Perbaikan.</p>
+
+
+            </div>
+        </main>
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Pengajuan Pengadaan</h2>
+                <button class="btn-close-modal" id="btnCloseModal" type="button">×</button>
+            </div>
+            <form id="pengadaanForm">
+                <div class="form-group">
+                    <label for="pilihSukuCadang">Suku Cadang</label>
+                    <select id="pilihSukuCadang" required>
+                        <option value="">— Memuat suku cadang... —</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="jumlahPengadaan">Jumlah</label>
+                    <input type="number" id="jumlahPengadaan" min="1" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="supplierPengadaan">Supplier</label>
+                    <input type="text" id="supplierPengadaan" placeholder="Contoh: PT Suku Cadang Jaya">
+                </div>
+                <p class="muted" id="stokInfo"></p>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">Batal</button>
+                    <button type="submit" class="btn-save-request">Ajukan Pengadaan</button>
+                </div>
+                <div id="pengadaanMsg" class="msg"></div>
+            </form>
+        </div>
+    </div>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        let daftarSukuCadang = [];
+
+        // Modal pengajuan ala file teman.
+        const modalOverlay = document.getElementById('modalOverlay');
+        function openModal() { modalOverlay.classList.add('show'); }
+        function closeModal() { modalOverlay.classList.remove('show'); }
+        document.getElementById('btnOpenModal').addEventListener('click', openModal);
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', function (e) { if (e.target === modalOverlay) closeModal(); });
+
+        function isiOpsiSukuCadang() {
+            const sel = document.getElementById('pilihSukuCadang');
+            sel.innerHTML = '<option value="">— Pilih suku cadang —</option>' + daftarSukuCadang.map(s =>
+                '<option value="' + s.id_suku_cadang + '">' + esc(s.nama) + ' — ' + fmtRp(s.harga) + ' (stok: ' + s.stok + ')</option>'
+            ).join('');
+        }
+        document.getElementById('pilihSukuCadang').addEventListener('change', (e) => {
+            const s = daftarSukuCadang.find(x => String(x.id_suku_cadang) === e.target.value);
+            document.getElementById('stokInfo').textContent = s ? ('Stok tersedia: ' + s.stok + ' — Harga: ' + fmtRp(s.harga) + ' per unit.') : '';
+        });
+
+        async function muatStok() {
+            try {
+                const sc = await api('/api/suku-cadang');
+                daftarSukuCadang = sc.suku_cadang || [];
+                isiOpsiSukuCadang();
+                const wrap = document.getElementById('stokWrap');
+                if (daftarSukuCadang.length === 0) {
+                    wrap.innerHTML = emptyState('⚙️', 'Belum ada data suku cadang.');
+                    return;
+                }
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>Nama</th><th class="num">Harga</th><th class="num">Stok</th></tr></thead><tbody>' +
+                    daftarSukuCadang.map(s =>
+                        '<tr><td>' + esc(s.nama) + '</td><td class="num">' + fmtRp(s.harga) + '</td><td class="num">' + s.stok + '</td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('stokWrap').innerHTML = emptyState('⚠️', 'Gagal memuat suku cadang: ' + err.message);
+            }
+        }
+
+        (async () => {
+            muatStok();
+        })();
+
+        document.getElementById('pengadaanForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('pengadaanMsg');
+            msg.className = 'msg'; msg.textContent = 'Mengirim pengajuan...';
+            try {
+                const data = await api('/api/pengadaan', {
+                    method: 'POST',
+                    body: {
+                        id_suku_cadang: Number(document.getElementById('pilihSukuCadang').value),
+                        jumlah: Number(document.getElementById('jumlahPengadaan').value),
+                        supplier: document.getElementById('supplierPengadaan').value.trim() || undefined
+                    }
+                });
+                msg.className = 'msg ok'; msg.textContent = data.message || 'Pengajuan pengadaan berhasil dikirim.';
+                document.getElementById('pengadaanForm').reset();
+                muatStok();
+                closeModal();
+            } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
+        });
+    </script>
+</body>
+</html>

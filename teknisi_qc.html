@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Daftar Quality Control</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-teknisi page-qc">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_qc.html" class="active"><span class="ico">🔍</span>Quality Control</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
+                </div>
+            </div>
+            <div class="content-body">
+            <div class="page-head">
+                <h1 class="page-title">Daftar Quality Control</h1>
+                <p class="sub">Hasil quality control dari tiket yang Anda kerjakan.</p>
+            </div>
+
+
+            <div class="section-title">Sedang Diproses</div>
+            <div class="table-container qc">
+                <div id="prosesWrap"><p class="muted">Memuat tiket yang sedang QC...</p></div>
+            </div>
+
+            <div class="section-title">Selesai</div>
+            <div class="table-container qc table-selesai">
+                <div id="qcWrap"><p class="muted">Memuat hasil QC...</p></div>
+            </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        function labelPerangkat(p) {
+            if (!p) return '-';
+            const nama = [p.merek, p.model].filter(Boolean).join(' ');
+            return nama || p.jenis || '-';
+        }
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                const tiketList = data.tiket || [];
+                const semuaQc = [];
+                // Detail tiket sekaligus memberi perangkat + daftar QC tiket itu.
+                const details = await Promise.all(tiketList.map(t =>
+                    api('/api/tiket/' + t.id_tiket).catch(() => null)
+                ));
+                const perangkatById = {};
+                details.forEach((d, i) => {
+                    if (!d) return;
+                    perangkatById[tiketList[i].id_tiket] = d.perangkat;
+                    (d.qc || []).forEach(q => semuaQc.push({ qc: q, tiket: tiketList[i], perangkat: d.perangkat }));
+                });
+
+                // Sedang Diproses (Figma): tiket yang statusnya Menunggu QC.
+                const prosesWrap = document.getElementById('prosesWrap');
+                const diproses = tiketList.filter(t => t.status === 'Menunggu QC');
+                if (diproses.length === 0) {
+                    prosesWrap.innerHTML = emptyState('🔍', 'Tidak ada tiket yang sedang diproses QC.');
+                } else {
+                    prosesWrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+                        diproses.map(t =>
+                            '<tr><td>#' + t.id_tiket + '</td><td>' + esc(labelPerangkat(perangkatById[t.id_tiket])) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + esc(t.status) + '</td>' +
+                            '<td><a class="btn-detail" href="teknisi_detail_qc.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
+                        ).join('') + '</tbody></table>';
+                }
+
+                // Selesai (Figma): hasil QC yang sudah tercatat.
+                const wrap = document.getElementById('qcWrap');
+                if (semuaQc.length === 0) {
+                    wrap.innerHTML = emptyState('🔍', 'Belum ada hasil QC untuk tiket Anda.');
+                    return;
+                }
+                semuaQc.sort((a, b) => String(b.qc.tanggal || '').localeCompare(String(a.qc.tanggal || '')));
+                wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Tanggal</th><th>Hasil</th><th>Aksi</th></tr></thead><tbody>' +
+                    semuaQc.map(x =>
+                        '<tr><td>#' + x.tiket.id_tiket + '</td><td>' + esc(labelPerangkat(x.perangkat)) + '</td><td>' + fmtDate(x.qc.tanggal) + '</td><td>' + esc(x.qc.hasil) + '</td>' +
+                        '<td><a class="btn-detail" href="teknisi_detail_qc.html?id=' + x.tiket.id_tiket + '">Detail</a></td></tr>'
+                    ).join('') + '</tbody></table>';
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('prosesWrap').innerHTML = emptyState('⚠️', 'Gagal memuat QC: ' + err.message);
+                document.getElementById('qcWrap').innerHTML = emptyState('⚠️', 'Gagal memuat QC: ' + err.message);
+            }
+        })();
+    </script>
+</body>
+</html>

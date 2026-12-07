@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Tugas Servis</title>
+    <link rel="stylesheet" href="assets/serviqo.css">
+</head>
+<body>
+    <div class="layout role-teknisi">
+        <aside class="sidebar">
+            <div class="brand"><img src="logo.png" alt="Logo ServiQo"><span>ServiQo</span></div>
+            <nav class="menu">
+                <a href="dashboard_teknisi.html"><span class="ico">🏠</span>Dashboard</a>
+                <a href="teknisi_tugas.html" class="active"><span class="ico">🔧</span>Tugas Servis</a>
+                <a href="teknisi_qc.html"><span class="ico">🔍</span>Quality Control</a>
+                <a href="teknisi_riwayat.html"><span class="ico">📋</span>Riwayat Servis</a>
+                <a href="teknisi_suku_cadang.html"><span class="ico">⚙️</span>Pengadaan Suku Cadang</a>
+                <a href="teknisi_profil.html"><span class="ico">👤</span>Profil Saya</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <button class="logout-link" onclick="logout('login_teknisi.html')"><span class="ico">🚪</span>Keluar</button>
+            </div>
+        </aside>
+        <main class="main">
+            <div class="topbar">
+                <div class="who">
+                    <a class="bell" href="teknisi_tugas.html" title="Tugas servis"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></a>
+                    <span class="profile-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><div><div class="name" id="topbarName">Memuat...</div><div class="role" id="topbarRole">Teknisi</div></div></span>
+                </div>
+            </div>
+            <div class="content-body">
+            <div class="page-head">
+                <h1 class="page-title">Tugas Servis</h1>
+                <p class="sub">Tiket servis yang ditugaskan kepada Anda.</p>
+            </div>
+
+
+            <div class="filter-bar">
+                <div class="search-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="search" id="cariTiket" placeholder="Cari no. tiket, perangkat, atau keluhan...">
+                </div>
+                <div class="status-filter">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 10px;"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                    <select id="filterStatus">
+                            <option value="">Semua Status</option>
+                            <option>Dibuat</option>
+                            <option>Ditugaskan</option>
+                            <option>Diagnosis</option>
+                            <option>Menunggu Persetujuan</option>
+                            <option>Disetujui</option>
+                            <option>Ditolak</option>
+                            <option>Dalam Perbaikan</option>
+                            <option>Menunggu Suku Cadang</option>
+                            <option>Menunggu QC</option>
+                            <option>Selesai</option>
+                            <option>Dibatalkan</option>
+                        </select>
+                    <svg class="dropdown-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+            </div>
+            <div class="table-container">
+                <div id="tiketWrap"><p class="muted">Memuat tiket...</p></div>
+            </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/serviqo.js"></script>
+    <script>
+        requireAuth('login_teknisi.html');
+        fillTopbar('login_teknisi.html', 'Teknisi');
+
+        let semuaTiket = [];
+        let perangkatMap = {};
+
+        function labelPerangkat(p) {
+            if (!p) return '-';
+            const nama = [p.merek, p.model].filter(Boolean).join(' ');
+            return nama || p.jenis || '-';
+        }
+
+        function renderTiket() {
+            const f = document.getElementById('filterStatus').value;
+            const q = document.getElementById('cariTiket').value.trim().toLowerCase();
+            let rows = f ? semuaTiket.filter(t => t.status === f) : semuaTiket.slice();
+            if (q) {
+                rows = rows.filter(t => ('#' + t.id_tiket + ' ' + labelPerangkat(perangkatMap[t.id_tiket]) + ' ' + (t.keluhan || '')).toLowerCase().includes(q));
+            }
+            const wrap = document.getElementById('tiketWrap');
+            if (rows.length === 0) {
+                wrap.innerHTML = emptyState('🔧', (f || q) ? 'Tidak ada tugas yang cocok dengan pencarian/filter.' : 'Belum ada tiket yang di-assign ke Anda.');
+                return;
+            }
+            wrap.innerHTML = '<table class="tbl"><thead><tr><th>No. Tiket</th><th>Perangkat</th><th>Keluhan</th><th>Status</th><th>Tgl Masuk</th><th>Aksi</th></tr></thead><tbody>' +
+                rows.map(t =>
+                    '<tr><td>#' + t.id_tiket + '</td><td>' + esc(labelPerangkat(perangkatMap[t.id_tiket])) + '</td><td>' + esc(t.keluhan || '-') + '</td><td>' + esc(t.status) + '</td><td>' + fmtDate(t.tgl_masuk) + '</td>' +
+                    '<td><a class="btn-detail" href="teknisi_detail_tiket.html?id=' + t.id_tiket + '">Detail</a></td></tr>'
+                ).join('') + '</tbody></table>';
+        }
+
+        document.getElementById('filterStatus').addEventListener('change', renderTiket);
+        document.getElementById('cariTiket').addEventListener('input', renderTiket);
+
+        (async () => {
+            try {
+                const data = await api('/api/tiket');
+                semuaTiket = data.tiket || [];
+                // Perangkat tidak disertakan di daftar tiket; ambil dari detail
+                // tiap tiket (endpoint yang sama dipakai halaman Detail Tiket).
+                const details = await Promise.all(semuaTiket.map(t =>
+                    api('/api/tiket/' + t.id_tiket).catch(() => null)
+                ));
+                details.forEach((d, i) => { if (d && d.perangkat) perangkatMap[semuaTiket[i].id_tiket] = d.perangkat; });
+                renderTiket();
+            } catch (err) {
+                if (err.message === 'unauthorized') { handleUnauthorized('login_teknisi.html'); return; }
+                document.getElementById('tiketWrap').innerHTML = emptyState('⚠️', 'Gagal memuat tugas: ' + err.message);
+            }
+        })();
+    </script>
+</body>
+</html>
