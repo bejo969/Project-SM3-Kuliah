@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.9.7"
+  },
+  "description": "Backend ServiQo v2 - Project SM3 Kuliah, sesuai LRS/ERD (19 tabel). Node.js + Express + MySQL (Laragon, database serviqo).",
+  "main": "server.js",
+  "name": "serviqo-backend-v2",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js"
+  },
+  "version": "2.0.0"
+}
